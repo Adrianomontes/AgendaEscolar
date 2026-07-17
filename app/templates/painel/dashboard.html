@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Painel da escola{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Painel — {{ current_user.nome }}</h1>
+    <p class="muted">{{ current_user.papel_rotulo }} · {{ current_user.instituicao.nome }}</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('painel.visitas') }}">Ver todas</a>
+</div>
+
+<div class="card">
+  <h2>Solicitações pendentes</h2>
+  {% if pendentes %}
+  <table>
+    <thead>
+      <tr><th>Protocolo</th><th>Quando</th><th>Responsável</th><th>Segmento</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for v in pendentes %}
+      <tr>
+        <td><code>{{ v.protocolo }}</code></td>
+        <td>{{ v.data.strftime('%d/%m/%Y') }} {{ v.hora.strftime('%H:%M') }}</td>
+        <td>{{ v.responsavel.nome if v.responsavel else '—' }}<br>
+          <span class="muted" style="font-size:.85rem;">{{ v.responsavel.telefone or v.responsavel.email if v.responsavel else '' }}</span>
+        </td>
+        <td>{{ v.faixa_rotulo }}{% if v.nome_aluno %}<br><span class="muted">{{ v.nome_aluno }}</span>{% endif %}</td>
+        <td class="acoes">
+          <form method="post" action="{{ url_for('painel.confirmar', visita_id=v.id) }}">{{ csrf()|safe }}
+            <button class="btn small success" type="submit">Confirmar</button>
+          </form>
+          <form method="post" action="{{ url_for('painel.recusar', visita_id=v.id) }}">{{ csrf()|safe }}
+            <button class="btn small secondary" type="submit">Recusar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nenhuma pendência na sua área.</p>
+  {% endif %}
+</div>
+
+{% if proximas %}
+<div class="card" style="margin-top:16px;">
+  <h2>Próximas confirmadas</h2>
+  <ul class="lista-simples">
+    {% for v in proximas %}
+    <li><strong>{{ v.data.strftime('%d/%m') }} {{ v.hora.strftime('%H:%M') }}</strong> — {{ v.responsavel.nome if v.responsavel else '' }} · {{ v.faixa_rotulo }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Agendar visita{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px;margin:0 auto;">
+  <h1>Solicitar visita</h1>
+  <p class="muted">{{ instituicao.nome }} — escolha data, horário e o segmento do estudante.</p>
+  <form method="post">
+    {{ csrf()|safe }}
+    <label>Data *</label>
+    <input type="date" name="data" id="campoData" required min="{{ hoje }}">
+
+    <label>Horário *</label>
+    <select name="hora" id="campoHora" required>
+      <option value="">Selecione a data primeiro…</option>
+    </select>
+
+    <label>Segmento / faixa *</label>
+    <select name="faixa" required>
+      {% for v, r in faixas %}
+      <option value="{{ v }}">{{ r }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Nome do estudante (opcional)</label>
+    <input type="text" name="nome_aluno" maxlength="180">
+
+    <label>Idade ou série (opcional)</label>
+    <input type="text" name="idade_aluno" maxlength="40" placeholder="Ex.: 5 anos / 2º ano">
+
+    <label>Observação</label>
+    <textarea name="observacao" rows="3" maxlength="2000" placeholder="Dúvidas ou preferências"></textarea>
+
+    <button class="btn" type="submit" style="margin-top:12px;">Enviar solicitação</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var data = document.getElementById('campoData');
+  var hora = document.getElementById('campoHora');
+  if (!data || !hora) return;
+  data.addEventListener('change', function () {
+    hora.innerHTML = '<option value="">Carregando…</option>';
+    fetch('/horarios.json?data=' + encodeURIComponent(data.value), { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        hora.innerHTML = '';
+        if (!j.ok || !j.horarios.length) {
+          hora.innerHTML = '<option value="">Sem horários neste dia</option>';
+          return;
+        }
+        hora.innerHTML = '<option value="">Selecione…</option>';
+        j.horarios.forEach(function (h) {
+          var o = document.createElement('option');
+          o.value = h.hora;
+          o.textContent = h.hora + ' (' + h.vagas + ' vaga' + (h.vagas > 1 ? 's' : '') + ')';
+          hora.appendChild(o);
+        });
+      })
+      .catch(function () {
+        hora.innerHTML = '<option value="">Erro ao carregar</option>';
+      });
+  });
+})();
+</script>
+{% endblock %}

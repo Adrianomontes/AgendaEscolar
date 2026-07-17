@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Minhas visitas{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Minhas visitas</h1>
+  <a class="btn" href="{{ url_for('publico.agendar') }}">+ Nova solicitação</a>
+</div>
+<div class="card">
+  {% if visitas %}
+  <table>
+    <thead>
+      <tr><th>Protocolo</th><th>Data</th><th>Horário</th><th>Segmento</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for v in visitas %}
+      <tr>
+        <td><code>{{ v.protocolo }}</code></td>
+        <td>{{ v.data.strftime('%d/%m/%Y') }}</td>
+        <td>{{ v.hora.strftime('%H:%M') }}</td>
+        <td>{{ v.faixa_rotulo }}</td>
+        <td><span class="badge {{ v.status }}">{{ v.status_rotulo }}</span></td>
+        <td>
+          {% if v.status in ('pendente', 'confirmada') %}
+          <form method="post" action="{{ url_for('publico.cancelar_visita', visita_id=v.id) }}" style="margin:0;">
+            {{ csrf()|safe }}
+            <button class="btn small secondary" type="submit" onclick="return confirm('Cancelar esta visita?');">Cancelar</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nenhuma visita ainda.</p>
+  <a class="btn" href="{{ url_for('publico.agendar') }}">Agendar primeira visita</a>
+  {% endif %}
+</div>
+{% endblock %}

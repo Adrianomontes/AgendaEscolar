@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ app_nome }} — Visitas à escola{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Agende a visita à escola com clareza</h1>
+  <p>
+    Pais e responsáveis escolhem o horário online. A equipe pedagógica e administrativa
+    confirma pelo painel — sem ligação, com registro e prazo de resposta de até
+    <strong>{{ sla }} minutos</strong> em horário comercial.
+  </p>
+  <div class="hero-actions">
+    <a class="btn" href="{{ url_for('auth.cadastro_responsavel') }}">Sou responsável — começar</a>
+    <a class="btn secondary" href="{{ url_for('auth.login') }}">Já tenho acesso</a>
+  </div>
+</section>
+
+<section class="grid-3">
+  <article class="card">
+    <h3>1. Escolha o horário</h3>
+    <p>Veja as vagas reais da agenda da escola e solicite a visita.</p>
+  </article>
+  <article class="card">
+    <h3>2. Direcionamento certo</h3>
+    <p>Informe o segmento (Infantil, Anos iniciais/finais…) para a coordenação adequada.</p>
+  </article>
+  <article class="card">
+    <h3>3. Confirmação pela escola</h3>
+    <p>Direção, coordenação e secretaria acompanham e respondem no painel.</p>
+  </article>
+</section>
+
+{% if instituicao %}
+<p class="muted center">Demonstração ativa: <strong>{{ instituicao.nome }}</strong></p>
+{% endif %}
+{% endblock %}
