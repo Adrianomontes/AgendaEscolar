@@ -56,7 +56,7 @@ Responsáveis: use **Sou responsável** na home.
 2. Botão “Agendar visita” no site institucional apontando para este app  
 3. WhatsApp de confirmação (opcional)  
 4. Multi-escola (SaaS) se for produto comercial  
-5. 2º Web App no PythonAnywhere (projeto separado do PetAgenda)
+5. 2º Web App no PythonAnywhere (projeto separado do PetAgenda) — ver `deploy/PYTHONANYWHERE.md`
 
 ## Estrutura
 
