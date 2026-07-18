@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Equipe escolar{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Pré-cadastro da equipe</h1>
+    <p class="muted">Nome, cargo e setor — usados no dropdown ao confirmar visitas. Quem já tem visita no mesmo horário não pode ser escolhido de novo.</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('painel.dashboard') }}">← Painel</a>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <h2>Novo membro</h2>
+  <form method="post" action="{{ url_for('painel.equipe_novo') }}">
+    {{ csrf()|safe }}
+    <label>Nome *</label>
+    <input type="text" name="nome" required maxlength="180" placeholder="Nome completo">
+
+    <label>Cargo *</label>
+    <select name="cargo" required>
+      {% for v, r in papeis %}
+      <option value="{{ v }}">{{ r }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Setores que atende (deixe vazio = todos)</label>
+    <div class="check-grid">
+      {% for v, r in faixas %}
+      <label class="check-item"><input type="checkbox" name="setores" value="{{ v }}"> {{ r }}</label>
+      {% endfor %}
+    </div>
+
+    <button class="btn" type="submit" style="margin-top:12px;">Cadastrar</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Equipe cadastrada</h2>
+  {% if membros %}
+  <table>
+    <thead>
+      <tr><th>Nome</th><th>Cargo</th><th>Setores</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for m in membros %}
+      <tr>
+        <td><strong>{{ m.nome }}</strong></td>
+        <td>{{ m.cargo_rotulo }}</td>
+        <td>{{ m.setores_rotulo }}</td>
+        <td>{% if m.ativo %}<span class="badge confirmada">Ativo</span>{% else %}<span class="badge cancelada">Inativo</span>{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('painel.equipe_toggle', membro_id=m.id) }}">
+            {{ csrf()|safe }}
+            <button class="btn small secondary" type="submit">{% if m.ativo %}Desativar{% else %}Ativar{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nenhum membro ainda. Cadastre acima.</p>
+  {% endif %}
+</div>
+{% endblock %}

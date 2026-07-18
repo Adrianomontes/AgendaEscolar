@@ -14,7 +14,7 @@
   {% if visitas %}
   <table>
     <thead>
-      <tr><th>Protocolo</th><th>Data</th><th>Responsável</th><th>Segmento</th><th>Status</th><th></th></tr>
+      <tr><th>Protocolo</th><th>Data</th><th>Responsável</th><th>Segmento</th><th>Quem recebe</th><th>Status</th><th></th></tr>
     </thead>
     <tbody>
       {% for v in visitas %}
@@ -23,14 +23,33 @@
         <td>{{ v.data.strftime('%d/%m/%Y') }} {{ v.hora.strftime('%H:%M') }}</td>
         <td>{{ v.responsavel.nome if v.responsavel else '—' }}</td>
         <td>{{ v.faixa_rotulo }}</td>
+        <td>
+          {% if v.membro %}
+          <strong>{{ v.membro.nome }}</strong><br>
+          <span class="muted" style="font-size:.82rem;">{{ v.membro.cargo_rotulo }}</span>
+          {% else %}
+          <span class="muted">—</span>
+          {% endif %}
+        </td>
         <td><span class="badge {{ v.status }}">{{ v.status_rotulo }}</span></td>
         <td class="acoes">
           {% if v.status == 'pendente' %}
-          <form method="post" action="{{ url_for('painel.confirmar', visita_id=v.id) }}">{{ csrf()|safe }}
+          <form method="post" action="{{ url_for('painel.confirmar', visita_id=v.id) }}" class="form-inline-confirm">
+            {{ csrf()|safe }}
+            <select name="membro_equipe_id" required>
+              <option value="">Quem recebe…</option>
+              {% for m in opcoes_membros.get(v.id, []) %}
+              <option value="{{ m.id }}">{{ m.rotulo_dropdown }}</option>
+              {% endfor %}
+            </select>
             <button class="btn small success" type="submit">Confirmar</button>
           </form>
           <form method="post" action="{{ url_for('painel.recusar', visita_id=v.id) }}">{{ csrf()|safe }}
             <button class="btn small secondary" type="submit">Recusar</button>
+          </form>
+          {% elif v.status == 'confirmada' %}
+          <form method="post" action="{{ url_for('painel.cancelar', visita_id=v.id) }}">{{ csrf()|safe }}
+            <button class="btn small secondary" type="submit" onclick="return confirm('Cancelar visita aceita?');">Cancelar</button>
           </form>
           {% endif %}
         </td>

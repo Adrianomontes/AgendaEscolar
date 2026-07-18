@@ -9,7 +9,7 @@
   {% if visitas %}
   <table>
     <thead>
-      <tr><th>Protocolo</th><th>Data</th><th>Horário</th><th>Segmento</th><th>Status</th><th></th></tr>
+      <tr><th>Protocolo</th><th>Data</th><th>Horário</th><th>Segmento</th><th>Status</th><th>Quem recebe você</th><th></th></tr>
     </thead>
     <tbody>
       {% for v in visitas %}
@@ -19,6 +19,16 @@
         <td>{{ v.hora.strftime('%H:%M') }}</td>
         <td>{{ v.faixa_rotulo }}</td>
         <td><span class="badge {{ v.status }}">{{ v.status_rotulo }}</span></td>
+        <td>
+          {% if v.status == 'confirmada' and v.membro %}
+          <strong>{{ v.membro.nome }}</strong><br>
+          <span class="muted" style="font-size:.85rem;">{{ v.membro.cargo_rotulo }}</span>
+          {% elif v.status == 'pendente' %}
+          <span class="muted">Aguardando confirmação da escola</span>
+          {% else %}
+          <span class="muted">—</span>
+          {% endif %}
+        </td>
         <td>
           {% if v.status in ('pendente', 'confirmada') %}
           <form method="post" action="{{ url_for('publico.cancelar_visita', visita_id=v.id) }}" style="margin:0;">

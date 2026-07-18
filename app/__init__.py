@@ -76,6 +76,7 @@ def create_app(config_class=Config):
 
     with app.app_context():
         db.create_all()
+        _ensure_schema(app)
         _seed_demo(app)
 
     @app.errorhandler(404)
@@ -85,56 +86,132 @@ def create_app(config_class=Config):
     return app
 
 
-def _seed_demo(app):
-    """Cria instituição e usuários demo se o banco estiver vazio."""
-    from app.models import AgendaConfig, Instituicao, Usuario
+def _ensure_schema(app):
+    """Garante colunas/tabelas novas em SQLite já existente."""
+    from sqlalchemy import inspect, text
 
-    if Instituicao.query.first():
-        return
+    insp = inspect(db.engine)
+    tabelas = set(insp.get_table_names())
 
-    inst = Instituicao(
-        nome="Escola Demonstração",
-        cidade="São Paulo",
-        telefone="(11) 3000-0000",
-        email="contato@escola-demo.local",
-    )
-    db.session.add(inst)
-    db.session.flush()
-
-    admin = Usuario(
-        instituicao_id=inst.id,
-        nome="Administrador",
-        email="admin@escola.local",
-        papel="direcao",
-        is_admin=True,
-        faixas="infantil,anos_iniciais,anos_finais,medio,outra",
-    )
-    admin.set_senha("admin123")
-    db.session.add(admin)
-
-    ped = Usuario(
-        instituicao_id=inst.id,
-        nome="Coord. Pedagógica Infantil",
-        email="pedagogico@escola.local",
-        papel="pedagogico",
-        faixas="infantil",
-    )
-    ped.set_senha("pedago123")
-    db.session.add(ped)
-
-    # Seg–sex 9h–11h e 14h–16h, 2 vagas/hora
-    for dia in range(5):
-        for hi, hf in ((time(9, 0), time(11, 0)), (time(14, 0), time(16, 0))):
-            db.session.add(
-                AgendaConfig(
-                    instituicao_id=inst.id,
-                    dia_semana=dia,
-                    hora_inicio=hi,
-                    hora_fim=hf,
-                    vagas_por_horario=2,
-                )
+    if "membros_equipe" not in tabelas:
+        db.session.execute(
+            text(
+                "CREATE TABLE membros_equipe ("
+                "id INTEGER NOT NULL PRIMARY KEY, "
+                "instituicao_id INTEGER NOT NULL, "
+                "nome VARCHAR(180) NOT NULL, "
+                "cargo VARCHAR(40) NOT NULL DEFAULT 'pedagogico', "
+                "setores VARCHAR(200) DEFAULT '', "
+                "ativo BOOLEAN NOT NULL DEFAULT 1, "
+                "criado_em DATETIME, "
+                "FOREIGN KEY(instituicao_id) REFERENCES instituicoes (id)"
+                ")"
             )
+        )
+        db.session.commit()
+        app.logger.info("Tabela membros_equipe criada.")
+
+    if "visitas" in tabelas:
+        cols = {c["name"] for c in insp.get_columns("visitas")}
+        if "membro_equipe_id" not in cols:
+            db.session.execute(
+                text("ALTER TABLE visitas ADD COLUMN membro_equipe_id INTEGER")
+            )
+            db.session.commit()
+            app.logger.info("Coluna visitas.membro_equipe_id adicionada.")
+
+
+def _seed_demo(app):
+    """Cria instituição, usuários e equipe demo se necessário."""
+    from app.models import AgendaConfig, Instituicao, MembroEquipe, Usuario
+
+    inst = Instituicao.query.first()
+    if not inst:
+        inst = Instituicao(
+            nome="Escola Demonstração",
+            cidade="São Paulo",
+            telefone="(11) 3000-0000",
+            email="contato@escola-demo.local",
+        )
+        db.session.add(inst)
+        db.session.flush()
+
+        for dia in range(5):
+            for hi, hf in ((time(9, 0), time(11, 0)), (time(14, 0), time(16, 0))):
+                db.session.add(
+                    AgendaConfig(
+                        instituicao_id=inst.id,
+                        dia_semana=dia,
+                        hora_inicio=hi,
+                        hora_fim=hf,
+                        vagas_por_horario=2,
+                    )
+                )
+
+    # Garante logins demo (recria senha se o usuário existir)
+    for email, nome, papel, senha, faixas, is_admin in (
+        (
+            "admin@escola.local",
+            "Administrador",
+            "direcao",
+            "admin123",
+            "infantil,anos_iniciais,anos_finais,medio,outra",
+            True,
+        ),
+        (
+            "pedagogico@escola.local",
+            "Coord. Pedagógica Infantil",
+            "pedagogico",
+            "pedago123",
+            "infantil",
+            False,
+        ),
+    ):
+        u = Usuario.query.filter_by(email=email).first()
+        if not u:
+            u = Usuario(
+                instituicao_id=inst.id,
+                nome=nome,
+                email=email,
+                papel=papel,
+                faixas=faixas,
+                is_admin=is_admin,
+            )
+            db.session.add(u)
+        u.set_senha(senha)
+        u.ativo = True
+
+    if not MembroEquipe.query.filter_by(instituicao_id=inst.id).first():
+        db.session.add_all(
+            [
+                MembroEquipe(
+                    instituicao_id=inst.id,
+                    nome="Ana Souza",
+                    cargo="pedagogico",
+                    setores="infantil",
+                ),
+                MembroEquipe(
+                    instituicao_id=inst.id,
+                    nome="Bruno Lima",
+                    cargo="pedagogico",
+                    setores="anos_iniciais,anos_finais",
+                ),
+                MembroEquipe(
+                    instituicao_id=inst.id,
+                    nome="Carla Mendes",
+                    cargo="secretaria",
+                    setores="",
+                ),
+                MembroEquipe(
+                    instituicao_id=inst.id,
+                    nome="Diego Rocha",
+                    cargo="direcao",
+                    setores="",
+                ),
+            ]
+        )
+
     db.session.commit()
     app.logger.info(
-        "Seed demo: admin@escola.local / admin123 | pedagogico@escola.local / pedago123"
+        "Demo: admin@escola.local / admin123 | pedagogico@escola.local / pedago123"
     )

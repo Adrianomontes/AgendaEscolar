@@ -4,6 +4,11 @@
 <div class="card auth-card">
   <h1>Entrar</h1>
   <p class="muted">Responsáveis e equipe escolar usam a mesma tela. O sistema identifica o tipo de conta.</p>
+  <div class="flash info" style="font-size:.88rem;">
+    <strong>Demo escola:</strong><br>
+    Direção — <code>admin@escola.local</code> / <code>admin123</code><br>
+    Pedagógico — <code>pedagogico@escola.local</code> / <code>pedago123</code>
+  </div>
   <form method="post">
     {{ csrf()|safe }}
     <label>E-mail</label>

@@ -115,6 +115,7 @@ def cancelar_visita(visita_id: int):
         flash("Esta visita não pode ser cancelada.", "warning")
         return redirect(url_for("publico.minhas_visitas"))
     visita.status = "cancelada"
+    visita.membro_equipe_id = None
     db.session.commit()
-    flash("Visita cancelada. O horário foi liberado.", "success")
+    flash("Visita cancelada. O horário e a equipe foram liberados.", "success")
     return redirect(url_for("publico.minhas_visitas"))

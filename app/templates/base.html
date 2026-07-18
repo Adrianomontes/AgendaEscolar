@@ -16,6 +16,7 @@
           {% if current_user.__class__.__name__ == 'Usuario' %}
             <a href="{{ url_for('painel.dashboard') }}">Painel</a>
             <a href="{{ url_for('painel.visitas') }}">Visitas</a>
+            <a href="{{ url_for('painel.equipe') }}">Equipe</a>
           {% else %}
             <a href="{{ url_for('publico.agendar') }}">Agendar visita</a>
             <a href="{{ url_for('publico.minhas_visitas') }}">Minhas visitas</a>

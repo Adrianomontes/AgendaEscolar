@@ -86,3 +86,15 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--bor
 .auth-card { max-width: 420px; margin: 20px auto; }
 .lista-simples { margin: 0; padding-left: 1.1rem; line-height: 1.7; }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.form-inline-confirm {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0;
+}
+.form-inline-confirm select {
+  width: auto; min-width: 220px; max-width: 100%; flex: 1;
+  padding: 6px 8px; font-size: .85rem;
+}
+.check-grid { display: grid; gap: 6px; margin-top: 6px; }
+.check-item {
+  display: flex; align-items: center; gap: 8px; font-weight: 500; margin: 0;
+}
+.check-item input { width: auto; }
