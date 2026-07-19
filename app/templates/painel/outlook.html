@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Configurar Outlook{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Agenda Outlook</h1>
+    <p class="muted" style="margin:4px 0 0;">
+      Assistente para integrar calendários da coordenação e da direção (Microsoft 365).
+    </p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('painel.equipe') }}">Equipe</a>
+</div>
+
+<div class="outlook-status card">
+  <div class="kpi-grid" style="margin:0;">
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.1rem;">{% if st.checks.ativo %}Ativa{% else %}Inativa{% endif %}</span>
+      <span class="kpi-l">Integração</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.1rem;">{% if st.checks.secret %}Sim{% else %}Não{% endif %}</span>
+      <span class="kpi-l">Segredo no .env</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.1rem;">{{ st.membros_outlook|length }}</span>
+      <span class="kpi-l">Com e-mail Outlook</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.1rem;">{% if st.checks.teste_ok %}OK{% else %}—{% endif %}</span>
+      <span class="kpi-l">Último teste</span>
+    </div>
+  </div>
+  {% if cfg.ultimo_teste_msg %}
+  <p class="muted" style="margin:12px 0 0;font-size:.88rem;">
+    Último teste{% if cfg.ultimo_teste_em %} ({{ cfg.ultimo_teste_em.strftime('%d/%m/%Y %H:%M') }}){% endif %}:
+    {{ cfg.ultimo_teste_msg }}
+  </p>
+  {% endif %}
+</div>
+
+<div class="outlook-layout">
+  <nav class="card outlook-steps" aria-label="Passos de configuração">
+    <h2 style="margin-top:0;font-size:1.05rem;">Passos</h2>
+    <ol class="step-menu">
+      {% for p in passos %}
+      <li class="{% if p.id == passo_ativo %}ativo{% endif %} {% if p.id in st.passos_ok %}feito{% endif %}">
+        <a href="{{ url_for('painel.outlook', passo=p.id) }}">
+          <span class="step-num">{{ p.id }}</span>
+          <span class="step-txt">
+            <strong>{{ p.titulo }}</strong>
+            <small>{{ p.resumo }}</small>
+          </span>
+          {% if p.id in st.passos_ok %}<span class="step-ok">✓</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </nav>
+
+  <div class="card outlook-detail">
+    {% set passo = passos|selectattr('id', 'equalto', passo_ativo)|first %}
+    {% if passo %}
+    <h2 style="margin-top:0;">Passo {{ passo.id }} — {{ passo.titulo }}</h2>
+    <p class="muted">{{ passo.resumo }}</p>
+    <ul class="lista-simples">
+      {% for d in passo.detalhes %}
+      <li>{{ d }}</li>
+      {% endfor %}
+    </ul>
+    {% if passo.links %}
+    <p style="margin-top:12px;">
+      {% for rotulo, href in passo.links %}
+      <a class="btn small secondary" href="{{ href }}" target="_blank" rel="noopener">{{ rotulo }} ↗</a>
+      {% endfor %}
+    </p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('painel.outlook_passo', passo_id=passo.id) }}" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+      {{ csrf()|safe }}
+      <button class="btn small success" type="submit" name="ok" value="1">Marcar passo como feito</button>
+      <button class="btn small secondary" type="submit" name="ok" value="0">Desmarcar</button>
+    </form>
+    {% endif %}
+
+    {% if passo_ativo == '4' %}
+    <hr class="outlook-hr">
+    <h3>Credenciais do app Azure</h3>
+    <form method="post" action="{{ url_for('painel.outlook_salvar') }}">
+      {{ csrf()|safe }}
+      <label>Tenant ID (ID do diretório)</label>
+      <input type="text" name="tenant_id" value="{{ cfg.tenant_id or '' }}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off">
+
+      <label>Client ID (ID do aplicativo)</label>
+      <input type="text" name="client_id" value="{{ cfg.client_id or '' }}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off">
+
+      <label>URI de redirecionamento</label>
+      <input type="url" name="redirect_uri" value="{{ st.redirect_uri }}" readonly>
+      <p class="muted" style="font-size:.85rem;margin:4px 0 0;">Cadastre esta URL exatamente igual no Azure (tipo Web).</p>
+
+      <label>Segredo do cliente</label>
+      <p class="flash {% if st.secret_env %}success{% else %}warning{% endif %}" style="font-size:.88rem;">
+        {% if st.secret_env %}
+        OUTLOOK_CLIENT_SECRET já está definido no arquivo <code>.env</code>.
+        {% else %}
+        Ainda falta. No arquivo <code>.env</code> da pasta do projeto, adicione:<br>
+        <code>OUTLOOK_CLIENT_SECRET=seu-segredo-aqui</code><br>
+        Depois reinicie o servidor.
+        {% endif %}
+      </p>
+
+      <label class="check-item" style="margin-top:12px;">
+        <input type="checkbox" name="ativo" value="1" {% if cfg.ativo %}checked{% endif %}>
+        Ativar integração Outlook neste sistema
+      </label>
+
+      <button class="btn" type="submit" style="margin-top:14px;">Salvar credenciais</button>
+    </form>
+    {% endif %}
+
+    {% if passo_ativo == '5' %}
+    <hr class="outlook-hr">
+    <h3>E-mails Outlook da equipe</h3>
+    <p class="muted">Use o mesmo e-mail da conta Microsoft 365 / Outlook de cada pessoa.</p>
+    {% if st.membros_outlook or st.membros_sem_email %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Cargo</th><th>E-mail Outlook</th><th></th></tr></thead>
+        <tbody>
+          {% for m in st.membros_outlook + st.membros_sem_email %}
+          <tr>
+            <td><strong>{{ m.nome }}</strong></td>
+            <td>{{ m.cargo_rotulo }}</td>
+            <td colspan="2">
+              <form method="post" action="{{ url_for('painel.equipe_outlook', membro_id=m.id) }}" class="form-inline-confirm">
+                {{ csrf()|safe }}
+                <input type="email" name="email_outlook" value="{{ m.email_outlook or '' }}" placeholder="nome@escola.edu.br" style="min-width:200px;flex:1;">
+                <button class="btn small" type="submit">Salvar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">Cadastre membros em <a href="{{ url_for('painel.equipe') }}">Equipe</a> primeiro.</p>
+    {% endif %}
+    {% endif %}
+
+    {% if passo_ativo == '6' %}
+    <hr class="outlook-hr">
+    <h3>Testar e ativar</h3>
+    <form method="post" action="{{ url_for('painel.outlook_testar') }}">
+      {{ csrf()|safe }}
+      <button class="btn" type="submit">Testar configuração</button>
+    </form>
+    <p class="muted" style="margin-top:12px;font-size:.9rem;">
+      Para validar o token real na Microsoft: <code>pip install msal requests</code> e teste de novo.
+      Com a integração ativa, a confirmação de visitas poderá usar a disponibilidade Outlook
+      (além da agenda interna do sistema).
+    </p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

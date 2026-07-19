@@ -4,9 +4,17 @@
 <div class="topbar">
   <div>
     <h1>Pré-cadastro da equipe</h1>
-    <p class="muted">Nome, cargo e setor — usados no dropdown ao confirmar visitas. Quem já tem visita no mesmo horário não pode ser escolhido de novo.</p>
+    <p class="muted">Nome, cargo, setor e e-mail Outlook — usados ao confirmar visitas e na integração de agenda.</p>
   </div>
-  <a class="btn secondary" href="{{ url_for('painel.dashboard') }}">← Painel</a>
+  <div class="topbar-actions">
+    {% if current_user.tem_acesso('gmail') %}
+    <a class="btn secondary" href="{{ url_for('painel.gmail') }}">Configurar Gmail</a>
+    {% endif %}
+    {% if current_user.tem_acesso('outlook') %}
+    <a class="btn secondary" href="{{ url_for('painel.outlook') }}">Outlook</a>
+    {% endif %}
+    <a class="btn secondary" href="{{ url_for('painel.dashboard') }}">← Painel</a>
+  </div>
 </div>
 
 <div class="card" style="margin-bottom:16px;">
@@ -23,6 +31,9 @@
       {% endfor %}
     </select>
 
+    <label>E-mail da agenda (Gmail)</label>
+    <input type="email" name="email_outlook" maxlength="255" placeholder="igual ao Gmail da coordenação">
+
     <label>Setores que atende (deixe vazio = todos)</label>
     <div class="check-grid">
       {% for v, r in faixas %}
@@ -37,9 +48,10 @@
 <div class="card">
   <h2>Equipe cadastrada</h2>
   {% if membros %}
+  <div class="table-wrap">
   <table>
     <thead>
-      <tr><th>Nome</th><th>Cargo</th><th>Setores</th><th>Status</th><th></th></tr>
+      <tr><th>Nome</th><th>Cargo</th><th>Setores</th><th>E-mail agenda (Gmail)</th><th>Status</th><th></th></tr>
     </thead>
     <tbody>
       {% for m in membros %}
@@ -47,6 +59,13 @@
         <td><strong>{{ m.nome }}</strong></td>
         <td>{{ m.cargo_rotulo }}</td>
         <td>{{ m.setores_rotulo }}</td>
+        <td>
+          <form method="post" action="{{ url_for('painel.equipe_outlook', membro_id=m.id) }}" class="form-inline-confirm">
+            {{ csrf()|safe }}
+            <input type="email" name="email_outlook" value="{{ m.email_outlook or '' }}" placeholder="e-mail Outlook" style="min-width:160px;flex:1;">
+            <button class="btn small secondary" type="submit">Salvar</button>
+          </form>
+        </td>
         <td>{% if m.ativo %}<span class="badge confirmada">Ativo</span>{% else %}<span class="badge cancelada">Inativo</span>{% endif %}</td>
         <td>
           <form method="post" action="{{ url_for('painel.equipe_toggle', membro_id=m.id) }}">
@@ -58,6 +77,7 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
   <p class="muted">Nenhum membro ainda. Cadastre acima.</p>
   {% endif %}

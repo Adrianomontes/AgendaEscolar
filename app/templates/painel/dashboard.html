@@ -6,87 +6,182 @@
     <h1>Painel — {{ current_user.nome }}</h1>
     <p class="muted">{{ current_user.papel_rotulo }} · {{ current_user.instituicao.nome }}</p>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+  <div class="topbar-actions">
+    {% if current_user.tem_acesso('visita_editar') %}
+    <a class="btn" href="{{ url_for('painel.visita_nova') }}">+ Nova visita</a>
+    {% endif %}
+    {% if current_user.tem_acesso('recepcao') %}
+    <a class="btn secondary" href="{{ url_for('painel.recepcao') }}">Recepção</a>
+    {% endif %}
+    {% if current_user.tem_acesso('equipe') %}
     <a class="btn secondary" href="{{ url_for('painel.equipe') }}">Equipe</a>
+    {% endif %}
+    {% if current_user.tem_acesso('gmail') %}
+    <a class="btn secondary" href="{{ url_for('painel.gmail') }}">Gmail</a>
+    <a class="btn secondary" href="{{ url_for('painel.gmail_reservas') }}">Reservas Gmail</a>
+    {% endif %}
+    {% if current_user.tem_acesso('outlook') %}
+    <a class="btn secondary" href="{{ url_for('painel.outlook') }}">Outlook</a>
+    {% endif %}
+    {% if current_user.tem_acesso('visitas') %}
     <a class="btn secondary" href="{{ url_for('painel.visitas') }}">Ver todas</a>
+    {% endif %}
+    {% if current_user.tem_acesso('indicadores') %}
+    <a class="btn secondary" href="{{ url_for('painel.indicadores') }}">Indicadores</a>
+    {% endif %}
+    {% if current_user.tem_acesso('acessos') %}
+    <a class="btn secondary" href="{{ url_for('painel.acessos') }}">Acessos</a>
+    {% endif %}
   </div>
 </div>
 
 <div class="card">
   <h2>Solicitações pendentes</h2>
-  <p class="muted" style="margin-top:0;">Ao confirmar, escolha <strong>quem vai receber</strong> a família (nome + cargo). Quem já tem visita no mesmo horário não aparece na lista.</p>
+  <p class="muted" style="margin-top:0;">Marque uma ou mais pessoas da equipe que vão receber a família e confirme.</p>
   {% if pendentes %}
-  <table>
-    <thead>
-      <tr><th>Protocolo</th><th>Quando</th><th>Responsável</th><th>Segmento</th><th>Quem recebe</th><th></th></tr>
-    </thead>
-    <tbody>
-      {% for v in pendentes %}
-      <tr>
-        <td><code>{{ v.protocolo }}</code></td>
-        <td>{{ v.data.strftime('%d/%m/%Y') }} {{ v.hora.strftime('%H:%M') }}</td>
-        <td>{{ v.responsavel.nome if v.responsavel else '—' }}<br>
-          <span class="muted" style="font-size:.85rem;">{{ v.responsavel.telefone or v.responsavel.email if v.responsavel else '' }}</span>
-        </td>
-        <td>{{ v.faixa_rotulo }}{% if v.nome_aluno %}<br><span class="muted">{{ v.nome_aluno }}</span>{% endif %}</td>
-        <td colspan="2">
-          <form method="post" action="{{ url_for('painel.confirmar', visita_id=v.id) }}" class="form-inline-confirm">
-            {{ csrf()|safe }}
-            <select name="membro_equipe_id" required>
-              <option value="">Selecione a equipe…</option>
-              {% for m in opcoes_membros.get(v.id, []) %}
-              <option value="{{ m.id }}">{{ m.rotulo_dropdown }}</option>
-              {% else %}
-              <option value="" disabled>Ninguém livre neste horário — cadastre ou libere a equipe</option>
-              {% endfor %}
-            </select>
-            <button class="btn small success" type="submit">Confirmar</button>
-          </form>
-          <form method="post" action="{{ url_for('painel.recusar', visita_id=v.id) }}" style="margin-top:6px;">
-            {{ csrf()|safe }}
-            <button class="btn small secondary" type="submit">Recusar</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="visit-cards">
+    {% for v in pendentes %}
+    <article class="visit-card">
+      <header class="visit-card-head">
+        <div>
+          <code>{{ v.protocolo }}</code>
+          <strong class="visit-when">{{ v.data.strftime('%d/%m/%Y') }} · {{ v.hora.strftime('%H:%M') }}</strong>
+        </div>
+        <span class="badge pendente">Pendente</span>
+      </header>
+      <div class="visit-card-body">
+        <p><strong>{{ v.nome_aluno or '—' }}</strong>
+          {% if v.serie_rotulo and v.serie_rotulo != '—' %} · {{ v.serie_rotulo }}{% endif %}
+          {% if v.periodo_rotulo and v.periodo_rotulo != '—' %} · {{ v.periodo_rotulo }}{% endif %}
+        </p>
+        <p class="muted" style="margin:0;font-size:.88rem;">
+          Mãe: {{ v.nome_mae or '—' }} · Pai: {{ v.nome_pai or '—' }}<br>
+          Tel: {{ v.telefone_contato or (v.responsavel.telefone if v.responsavel else '—') }}
+          {% if v.unidade_rotulo and v.unidade_rotulo != '—' %} · {{ v.unidade_rotulo }}{% endif %}
+        </p>
+      </div>
+      <form method="post" action="{{ url_for('painel.confirmar', visita_id=v.id) }}" class="confirm-box">
+        {{ csrf()|safe }}
+        <p class="confirm-label">Quem recebe (pode marcar vários)</p>
+        <div class="membro-checks">
+          {% for m in opcoes_membros.get(v.id, []) %}
+          <label class="check-item">
+            <input type="checkbox" name="membro_equipe_ids" value="{{ m.id }}">
+            {{ m.rotulo_dropdown }}
+          </label>
+          {% else %}
+          <p class="muted" style="margin:0;">Ninguém livre neste horário.</p>
+          {% endfor %}
+        </div>
+        <div class="confirm-actions">
+          <button class="btn small success" type="submit">Confirmar</button>
+          {% if current_user.tem_acesso('visita_editar') %}
+          <a class="btn small secondary" href="{{ url_for('painel.visita_editar', visita_id=v.id) }}">Editar</a>
+          {% endif %}
+          <button class="btn small secondary" type="submit" formaction="{{ url_for('painel.recusar', visita_id=v.id) }}">Recusar</button>
+        </div>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
   {% else %}
   <p class="muted">Nenhuma pendência na sua área.</p>
   {% endif %}
 </div>
 
+{% if baixas_pendentes %}
+<div class="card" style="margin-top:16px;border-color:#ef9a9a;">
+  <h2 style="color:#b71c1c;margin-top:0;">Aguardando autorização de baixa</h2>
+  <p class="muted" style="margin-top:0;">
+    Visitas confirmadas com pedido de cancelamento. O responsável já foi avisado —
+    {% if pode_autorizar_baixa %}
+    autorize ou recuse abaixo.
+    {% else %}
+    cobre um gestor (Direção/Coordenação) para efetuar a baixa.
+    {% endif %}
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Quando</th><th>Protocolo</th><th>Solicitado por</th><th>Motivo</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for v in baixas_pendentes %}
+      <tr>
+        <td>{{ v.data.strftime('%d/%m/%Y') }} {{ v.hora.strftime('%H:%M') }}</td>
+        <td><code>{{ v.protocolo }}</code></td>
+        <td>
+          {{ v.cancelamento_solicitado_por.nome if v.cancelamento_solicitado_por else '—' }}
+          {% if v.cancelamento_solicitado_em %}
+          <div class="muted" style="font-size:.8rem;">{{ v.cancelamento_solicitado_em.strftime('%d/%m/%Y %H:%M') }}</div>
+          {% endif %}
+        </td>
+        <td>{{ v.cancelamento_motivo or '—' }}</td>
+        <td class="acoes">
+          {% if pode_autorizar_baixa %}
+          <form method="post" action="{{ url_for('painel.autorizar_baixa', visita_id=v.id) }}">
+            {{ csrf()|safe }}
+            <button class="btn small success" type="submit" onclick="return confirm('Autorizar baixa e cancelar a visita?');">Autorizar baixa</button>
+          </form>
+          <form method="post" action="{{ url_for('painel.recusar_baixa', visita_id=v.id) }}">
+            {{ csrf()|safe }}
+            <button class="btn small secondary" type="submit">Manter confirmada</button>
+          </form>
+          {% else %}
+          <span class="alerta-assumir" style="display:inline-block;">Cobrar gestor</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
 {% if proximas %}
 <div class="card" style="margin-top:16px;">
   <h2>Próximas confirmadas</h2>
+  <div class="table-wrap">
   <table>
     <thead>
-      <tr><th>Quando</th><th>Responsável</th><th>Segmento</th><th>Quem recebe</th><th></th></tr>
+      <tr><th>Quando</th><th>Criança</th><th>Série</th><th>Quem recebe</th><th></th></tr>
     </thead>
     <tbody>
       {% for v in proximas %}
       <tr>
         <td>{{ v.data.strftime('%d/%m/%Y') }} {{ v.hora.strftime('%H:%M') }}</td>
-        <td>{{ v.responsavel.nome if v.responsavel else '—' }}</td>
-        <td>{{ v.faixa_rotulo }}</td>
+        <td>{{ v.nome_aluno or (v.responsavel.nome if v.responsavel else '—') }}</td>
+        <td>{{ v.serie_rotulo }}</td>
         <td>
-          {% if v.membro %}
-          <strong>{{ v.membro.nome }}</strong><br>
-          <span class="muted" style="font-size:.85rem;">{{ v.membro.cargo_rotulo }}</span>
-          {% else %}
-          <span class="muted">—</span>
+          {% for m in v.membros_exibicao %}
+            <span class="{% if m.ausente %}membro-ausente{% endif %}">{{ m.nome }}</span>{% if not loop.last %}, {% endif %}
+          {% else %}—{% endfor %}
+          {% if v.gmail_precisa_assumir %}
+          <div class="alerta-assumir">Alguém precisa assumir esta visita</div>
+          {% elif v.tem_alerta_gmail %}
+          <div class="alerta-assumir suave">Ausência sinalizada no Gmail</div>
+          {% endif %}
+          {% if v.cancelamento_solicitado %}
+          <div class="alerta-assumir">Baixa solicitada — aguardando gestor</div>
           {% endif %}
         </td>
-        <td>
+        <td class="acoes">
+          {% if current_user.tem_acesso('visita_editar') %}
+          <a class="btn small secondary" href="{{ url_for('painel.visita_editar', visita_id=v.id) }}">Editar</a>
+          {% endif %}
           <form method="post" action="{{ url_for('painel.cancelar', visita_id=v.id) }}">
             {{ csrf()|safe }}
-            <button class="btn small secondary" type="submit" onclick="return confirm('Cancelar esta visita confirmada?');">Cancelar</button>
+            <button class="btn small secondary" type="submit" onclick="return confirm('{% if not current_user.pode_baixar_confirmada() %}Solicitar cancelamento ao gestor? A visita permanece confirmada até a autorização.{% else %}Cancelar esta visita confirmada?{% endif %}');">
+              {% if not current_user.pode_baixar_confirmada() %}Solicitar baixa{% else %}Cancelar{% endif %}
+            </button>
           </form>
         </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 {% endif %}
 {% endblock %}

@@ -2,9 +2,16 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b6b4a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Agenda Escolar">
+  <link rel="manifest" href="{{ url_for('web_manifest') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
   <title>{% block title %}{{ app_nome }}{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7">
 </head>
 <body>
   <header class="top">
@@ -14,9 +21,37 @@
         <a href="{{ url_for('publico.index') }}">Início</a>
         {% if current_user.is_authenticated %}
           {% if current_user.__class__.__name__ == 'Usuario' %}
-            <a href="{{ url_for('painel.dashboard') }}">Painel</a>
-            <a href="{{ url_for('painel.visitas') }}">Visitas</a>
-            <a href="{{ url_for('painel.equipe') }}">Equipe</a>
+            {% if current_user.tem_acesso('painel') %}
+              <a href="{{ url_for('painel.dashboard') }}">Painel</a>
+            {% endif %}
+            {% if current_user.tem_acesso('visita_editar') %}
+              <a href="{{ url_for('painel.visita_nova') }}">Nova visita</a>
+            {% endif %}
+            {% if current_user.tem_acesso('visitas') %}
+              <a href="{{ url_for('painel.visitas') }}">Visitas</a>
+            {% endif %}
+            {% if current_user.tem_acesso('recepcao') %}
+              <a href="{{ url_for('painel.recepcao') }}">Recepção</a>
+            {% endif %}
+            {% if current_user.tem_acesso('indicadores') %}
+              <a href="{{ url_for('painel.indicadores') }}">Indicadores</a>
+            {% endif %}
+            {% if current_user.tem_acesso('equipe') %}
+              <a href="{{ url_for('painel.equipe') }}">Equipe</a>
+            {% endif %}
+            {% if current_user.tem_acesso('gmail') %}
+              <a href="{{ url_for('painel.gmail') }}">Gmail</a>
+              <a href="{{ url_for('painel.gmail_reservas') }}">Reservas Gmail</a>
+            {% endif %}
+            {% if current_user.tem_acesso('outlook') %}
+              <a href="{{ url_for('painel.outlook') }}">Outlook</a>
+            {% endif %}
+            {% if current_user.tem_acesso('auditoria') %}
+              <a href="{{ url_for('painel.auditoria') }}">Logs</a>
+            {% endif %}
+            {% if current_user.tem_acesso('acessos') %}
+              <a href="{{ url_for('painel.acessos') }}">Acessos</a>
+            {% endif %}
           {% else %}
             <a href="{{ url_for('publico.agendar') }}">Agendar visita</a>
             <a href="{{ url_for('publico.minhas_visitas') }}">Minhas visitas</a>
@@ -37,11 +72,47 @@
       {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
+
+    <div class="pwa-banner" id="pwaBanner" role="dialog" aria-label="Instalar aplicativo">
+      <span>Instalar no celular para acesso rápido</span>
+      <button type="button" id="pwaInstall">Instalar</button>
+      <button type="button" class="pwa-close" id="pwaClose" aria-label="Fechar">✕</button>
+    </div>
   </main>
 
   <footer class="foot">
     <div class="wrap muted">{{ app_nome }} — agendamento de visitas escolares · atendimento por texto</div>
   </footer>
   {% block scripts %}{% endblock %}
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  }
+  (function () {
+    var deferred = null;
+    var banner = document.getElementById('pwaBanner');
+    var btn = document.getElementById('pwaInstall');
+    var close = document.getElementById('pwaClose');
+    if (!banner || !btn) return;
+    if (localStorage.getItem('pwa_hide') === '1') return;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferred = e;
+      banner.classList.add('show');
+    });
+    btn.addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.finally(function () {
+        deferred = null;
+        banner.classList.remove('show');
+      });
+    });
+    if (close) close.addEventListener('click', function () {
+      banner.classList.remove('show');
+      localStorage.setItem('pwa_hide', '1');
+    });
+  })();
+  </script>
 </body>
 </html>

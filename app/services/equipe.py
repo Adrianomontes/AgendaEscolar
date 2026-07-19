@@ -9,6 +9,13 @@ from app.extensions import db
 from app.models import MembroEquipe, Visita
 
 
+def _ids_membros_visita(visita: Visita) -> set[int]:
+    ids = {m.id for m in (visita.membros or [])}
+    if visita.membro_equipe_id:
+        ids.add(visita.membro_equipe_id)
+    return ids
+
+
 def membro_ocupado(
     membro_id: int,
     data_v: date,
@@ -16,16 +23,20 @@ def membro_ocupado(
     *,
     exceto_visita_id: int | None = None,
 ) -> bool:
-    """True se o membro já tem visita confirmada no mesmo dia/hora."""
-    q = select(Visita.id).where(
-        Visita.membro_equipe_id == membro_id,
-        Visita.data == data_v,
-        Visita.hora == hora_v,
-        Visita.status == "confirmada",
-    )
-    if exceto_visita_id:
-        q = q.where(Visita.id != exceto_visita_id)
-    return db.session.scalar(q.limit(1)) is not None
+    """True se o membro já tem visita pendente/confirmada no mesmo dia/hora."""
+    visitas = db.session.scalars(
+        select(Visita).where(
+            Visita.data == data_v,
+            Visita.hora == hora_v,
+            Visita.status.in_(("pendente", "confirmada")),
+        )
+    ).all()
+    for v in visitas:
+        if exceto_visita_id and v.id == exceto_visita_id:
+            continue
+        if membro_id in _ids_membros_visita(v):
+            return True
+    return False
 
 
 def membros_disponiveis(
@@ -55,3 +66,19 @@ def membros_disponiveis(
             continue
         livres.append(m)
     return livres
+
+
+def carregar_membros_por_ids(
+    instituicao_id: int, ids: list[int]
+) -> list[MembroEquipe]:
+    if not ids:
+        return []
+    membros = db.session.scalars(
+        select(MembroEquipe).where(
+            MembroEquipe.instituicao_id == instituicao_id,
+            MembroEquipe.id.in_(ids),
+            MembroEquipe.ativo.is_(True),
+        )
+    ).all()
+    by_id = {m.id: m for m in membros}
+    return [by_id[i] for i in ids if i in by_id]

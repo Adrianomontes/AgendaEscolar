@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Resultado — {{ visita.protocolo }}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Resultado da visita</h1>
+    <p class="muted" style="margin:4px 0 0;">
+      <code>{{ visita.protocolo }}</code> · {{ visita.data.strftime('%d/%m/%Y') }} {{ visita.hora.strftime('%H:%M') }}
+    </p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('painel.visitas') }}">← Voltar à pesquisa</a>
+</div>
+
+<div class="card form-card">
+  <div class="visit-card-body" style="padding:0 0 12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
+    <p style="margin:0;"><strong>{{ visita.nome_aluno or '—' }}</strong> · {{ visita.serie_rotulo }}</p>
+    <p class="muted" style="margin:6px 0 0;font-size:.9rem;">
+      Mãe: {{ visita.nome_mae or '—' }} · Pai: {{ visita.nome_pai or '—' }} ·
+      Tel: {{ visita.telefone_contato or '—' }}
+    </p>
+    <p class="muted" style="margin:6px 0 0;font-size:.9rem;">
+      Quem atendeu: <strong>{{ visita.membros_nomes }}</strong>
+    </p>
+  </div>
+
+  <form method="post">
+    {{ csrf()|safe }}
+    <p class="muted" style="margin-top:0;">Preencha após realizar a visita. Os dados alimentam o Excel e os indicadores.</p>
+
+    <div class="form-row">
+      <div>
+        <label>Presente</label>
+        <select name="presente">
+          {% for v, r in presentes %}
+          <option value="{{ v }}" {% if (visita.presente or '') == v %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Resultado</label>
+        <select name="resultado">
+          {% for v, r in resultados %}
+          <option value="{{ v }}" {% if (visita.resultado or '') == v %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>Data da reserva</label>
+        <input type="date" name="data_reserva" value="{{ visita.data_reserva.isoformat() if visita.data_reserva else '' }}">
+      </div>
+      <div>
+        <label>Posição / observação da reserva</label>
+        <input type="text" name="posicao" maxlength="120" value="{{ visita.posicao or '' }}">
+      </div>
+    </div>
+
+    <label>Motivo do aceite (matrícula / reserva)</label>
+    <input type="text" name="motivo_aceite" maxlength="255" value="{{ visita.motivo_aceite or '' }}"
+           placeholder="Ex.: gostou da proposta pedagógica">
+
+    <label>Motivo de desistência / recusa</label>
+    <textarea name="motivo_desistencia" rows="2" maxlength="2000" placeholder="Ex.: valor da mensalidade; distância">{{ visita.motivo_desistencia or '' }}</textarea>
+
+    <label>Pontos a melhorar (atendimento / escola)</label>
+    <textarea name="pontos_melhoria" rows="3" maxlength="2000"
+              placeholder="Um ponto por linha. Ex.: tempo de espera; clareza sobre vagas">{{ visita.pontos_melhoria or '' }}</textarea>
+
+    <button class="btn" type="submit" style="margin-top:14px;width:100%;">Salvar resultado</button>
+  </form>
+</div>
+{% endblock %}

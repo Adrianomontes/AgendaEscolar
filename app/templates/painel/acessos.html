@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Controle de acessos{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Controle de acessos</h1>
+    <p class="muted" style="margin:4px 0 0;">Defina quais telas cada usuário pode abrir após o login.</p>
+  </div>
+</div>
+
+{% for u in usuarios %}
+<div class="card" style="margin-bottom:14px;">
+  <div class="topbar" style="margin-bottom:8px;">
+    <div>
+      <strong>{{ u.nome }}</strong>
+      {% if u.is_admin %}<span class="badge realizada">Admin</span>{% endif %}
+      <br>
+      <span class="muted" style="font-size:.88rem;">{{ u.email }} · {{ u.papel_rotulo }}</span>
+    </div>
+  </div>
+
+  {% if u.is_admin %}
+  <p class="muted" style="margin:0;">Administradores têm acesso a todas as telas automaticamente.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('painel.acessos_salvar', usuario_id=u.id) }}">
+    {{ csrf()|safe }}
+    <div class="check-grid">
+      {% set atuais = u.lista_acessos() %}
+      {% for chave, rotulo in telas %}
+      <label class="check-item">
+        <input type="checkbox" name="telas" value="{{ chave }}" {% if chave in atuais %}checked{% endif %}>
+        {{ rotulo }}
+      </label>
+      {% endfor %}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <button class="btn small" type="submit">Salvar acessos</button>
+      <button class="btn small secondary" type="submit" formaction="{{ url_for('painel.acessos_padrao', usuario_id=u.id) }}">Restaurar padrão do perfil</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% else %}
+<div class="card"><p class="muted">Nenhum usuário cadastrado.</p></div>
+{% endfor %}
+{% endblock %}

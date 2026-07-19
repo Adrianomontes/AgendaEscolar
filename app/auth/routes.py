@@ -24,7 +24,7 @@ def login():
             if user and user.checar_senha(senha):
                 login_user(user)
                 flash(f"Olá, {user.nome}!", "success")
-                return redirect(url_for("painel.dashboard"))
+                return _redirect_home()
             if tipo == "escola":
                 flash("E-mail ou senha inválidos.", "danger")
                 return render_template("auth/login.html")
@@ -77,5 +77,5 @@ def logout():
 
 def _redirect_home():
     if isinstance(current_user, Usuario):
-        return redirect(url_for("painel.dashboard"))
+        return redirect(url_for(current_user.endpoint_home()))
     return redirect(url_for("publico.minhas_visitas"))

@@ -1,64 +1,133 @@
 {% extends "base.html" %}
-{% block title %}Visitas{% endblock %}
+{% block title %}Pesquisa de visitas{% endblock %}
 {% block content %}
 <div class="topbar">
-  <h1>Visitas</h1>
-  <div class="filtros">
-    <a class="btn small {% if not filtro_status %}{% else %}secondary{% endif %}" href="{{ url_for('painel.visitas') }}">Todas</a>
-    {% for st, rot in status_opcoes %}
-    <a class="btn small secondary" href="{{ url_for('painel.visitas', status=st) }}">{{ rot }}</a>
-    {% endfor %}
+  <div>
+    <h1>Pesquisa de visitas</h1>
+    <p class="muted" style="margin:4px 0 0;">Filtre por período, registre o resultado após a visita e exporte para Excel.</p>
+  </div>
+  <div class="topbar-actions">
+    {% if current_user.tem_acesso('visita_editar') %}
+    <a class="btn small" href="{{ url_for('painel.visita_nova') }}">+ Nova visita</a>
+    {% endif %}
+    {% if current_user.tem_acesso('indicadores') %}
+    <a class="btn small secondary" href="{{ url_for('painel.indicadores', data_inicio=data_inicio, data_fim=data_fim) }}">Indicadores</a>
+    {% endif %}
   </div>
 </div>
-<div class="card">
-  {% if visitas %}
-  <table>
-    <thead>
-      <tr><th>Protocolo</th><th>Data</th><th>Responsável</th><th>Segmento</th><th>Quem recebe</th><th>Status</th><th></th></tr>
-    </thead>
-    <tbody>
-      {% for v in visitas %}
-      <tr>
-        <td><code>{{ v.protocolo }}</code></td>
-        <td>{{ v.data.strftime('%d/%m/%Y') }} {{ v.hora.strftime('%H:%M') }}</td>
-        <td>{{ v.responsavel.nome if v.responsavel else '—' }}</td>
-        <td>{{ v.faixa_rotulo }}</td>
-        <td>
-          {% if v.membro %}
-          <strong>{{ v.membro.nome }}</strong><br>
-          <span class="muted" style="font-size:.82rem;">{{ v.membro.cargo_rotulo }}</span>
-          {% else %}
-          <span class="muted">—</span>
-          {% endif %}
-        </td>
-        <td><span class="badge {{ v.status }}">{{ v.status_rotulo }}</span></td>
-        <td class="acoes">
-          {% if v.status == 'pendente' %}
-          <form method="post" action="{{ url_for('painel.confirmar', visita_id=v.id) }}" class="form-inline-confirm">
-            {{ csrf()|safe }}
-            <select name="membro_equipe_id" required>
-              <option value="">Quem recebe…</option>
-              {% for m in opcoes_membros.get(v.id, []) %}
-              <option value="{{ m.id }}">{{ m.rotulo_dropdown }}</option>
-              {% endfor %}
-            </select>
-            <button class="btn small success" type="submit">Confirmar</button>
-          </form>
-          <form method="post" action="{{ url_for('painel.recusar', visita_id=v.id) }}">{{ csrf()|safe }}
-            <button class="btn small secondary" type="submit">Recusar</button>
-          </form>
-          {% elif v.status == 'confirmada' %}
-          <form method="post" action="{{ url_for('painel.cancelar', visita_id=v.id) }}">{{ csrf()|safe }}
-            <button class="btn small secondary" type="submit" onclick="return confirm('Cancelar visita aceita?');">Cancelar</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p class="muted">Nenhuma visita neste filtro.</p>
-  {% endif %}
+
+<div class="card" style="margin-bottom:14px;">
+  <form method="get" class="filtros-periodo" action="{{ url_for('painel.visitas') }}">
+    <div class="form-row">
+      <div>
+        <label>Data início</label>
+        <input type="date" name="data_inicio" value="{{ data_inicio }}">
+      </div>
+      <div>
+        <label>Data fim</label>
+        <input type="date" name="data_fim" value="{{ data_fim }}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Status</label>
+        <select name="status">
+          <option value="">Todos</option>
+          {% for st, rot in status_opcoes %}
+          <option value="{{ st }}" {% if filtro_status == st %}selected{% endif %}>{{ rot }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Buscar (protocolo, nome, telefone)</label>
+        <input type="search" name="q" value="{{ filtro_q or '' }}" placeholder="Ex.: Maria ou VIS-…">
+      </div>
+    </div>
+    <div class="confirm-actions" style="margin-top:12px;">
+      <button class="btn" type="submit">Pesquisar</button>
+      <a class="btn secondary" href="{{ url_for('painel.visitas_exportar', data_inicio=data_inicio, data_fim=data_fim, status=filtro_status, q=filtro_q) }}">Baixar Excel</a>
+      <a class="btn secondary" href="{{ url_for('painel.visitas') }}">Limpar filtros</a>
+    </div>
+  </form>
+  <p class="muted" style="margin:12px 0 0;font-size:.88rem;">{{ visitas|length }} visita(s) no filtro atual.</p>
 </div>
+
+{% if visitas %}
+<div class="visit-cards">
+  {% for v in visitas %}
+  <article class="visit-card">
+    <header class="visit-card-head">
+      <div>
+        <code>{{ v.protocolo }}</code>
+        <strong class="visit-when">{{ v.data.strftime('%d/%m/%Y') }} · {{ v.hora.strftime('%H:%M') }}</strong>
+      </div>
+      <span class="badge {{ v.status }}">{{ v.status_rotulo }}</span>
+      {% if v.cancelamento_solicitado %}
+      <span class="badge" style="background:#ffebee;color:#b71c1c;">Aguardando baixa</span>
+      {% endif %}
+    </header>
+    <div class="visit-card-body">
+      <p><strong>{{ v.nome_aluno or '—' }}</strong> · {{ v.serie_rotulo }}
+        {% if v.periodo_rotulo and v.periodo_rotulo != '—' %} · {{ v.periodo_rotulo }}{% endif %}
+      </p>
+      <p class="muted" style="margin:0;font-size:.88rem;">
+        Mãe: {{ v.nome_mae or '—' }} · Pai: {{ v.nome_pai or '—' }} ·
+        Tel: {{ v.telefone_contato or (v.responsavel.telefone if v.responsavel else '—') }}
+      </p>
+      <p class="muted" style="margin:6px 0 0;font-size:.88rem;">
+        Quem recebe:
+        {% for m in v.membros_exibicao %}
+          <strong class="{% if m.ausente %}membro-ausente{% endif %}">{{ m.nome }}</strong>{% if not loop.last %}, {% endif %}
+        {% else %}—{% endfor %}
+        {% if v.resultado %} · Resultado: <strong>{{ v.resultado_rotulo }}</strong>{% endif %}
+        {% if v.presente %} · {{ v.presente_rotulo }}{% endif %}
+      </p>
+      {% if v.gmail_precisa_assumir %}
+      <p class="alerta-assumir">Alguém da equipe precisa assumir esta visita (ausência no Gmail).</p>
+      {% elif v.tem_alerta_gmail %}
+      <p class="alerta-assumir suave">Há ausência sinalizada no Gmail — a visita permanece confirmada.</p>
+      {% endif %}
+      {% if v.cancelamento_solicitado %}
+      <p class="alerta-assumir">Cancelamento solicitado — cobrem o gestor para autorizar a baixa.</p>
+      {% endif %}
+    </div>
+    <div class="confirm-actions" style="padding:0 14px 14px;">
+      <a class="btn small success" href="{{ url_for('painel.visita_resultado', visita_id=v.id) }}">
+        {% if v.resultado %}Ver / editar resultado{% else %}Registrar resultado{% endif %}
+      </a>
+      {% if current_user.tem_acesso('visita_editar') %}
+      <a class="btn small secondary" href="{{ url_for('painel.visita_editar', visita_id=v.id) }}">Editar dados</a>
+      {% endif %}
+      {% if v.status == 'pendente' %}
+      <details class="confirm-details">
+        <summary class="btn small secondary">Confirmar…</summary>
+        <form method="post" action="{{ url_for('painel.confirmar', visita_id=v.id) }}" class="confirm-box" style="margin-top:8px;border:none;padding:0;">
+          {{ csrf()|safe }}
+          <div class="membro-checks">
+            {% for m in opcoes_membros.get(v.id, []) %}
+            <label class="check-item">
+              <input type="checkbox" name="membro_equipe_ids" value="{{ m.id }}">
+              {{ m.rotulo_dropdown }}
+            </label>
+            {% else %}
+            <p class="muted">Ninguém livre neste horário.</p>
+            {% endfor %}
+          </div>
+          <button class="btn small success" type="submit" style="margin-top:8px;">Confirmar visita</button>
+        </form>
+      </details>
+      {% elif v.status == 'confirmada' %}
+      <form method="post" action="{{ url_for('painel.cancelar', visita_id=v.id) }}">{{ csrf()|safe }}
+        <button class="btn small secondary" type="submit" onclick="return confirm('{% if not current_user.pode_baixar_confirmada() %}Solicitar cancelamento ao gestor? A visita permanece confirmada até a autorização.{% else %}Cancelar visita aceita?{% endif %}');">
+          {% if v.cancelamento_solicitado %}Aguardando gestor{% elif not current_user.pode_baixar_confirmada() %}Solicitar baixa{% else %}Cancelar{% endif %}
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted">Nenhuma visita neste filtro.</p></div>
+{% endif %}
 {% endblock %}

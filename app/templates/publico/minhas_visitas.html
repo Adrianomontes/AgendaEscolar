@@ -20,9 +20,8 @@
         <td>{{ v.faixa_rotulo }}</td>
         <td><span class="badge {{ v.status }}">{{ v.status_rotulo }}</span></td>
         <td>
-          {% if v.status == 'confirmada' and v.membro %}
-          <strong>{{ v.membro.nome }}</strong><br>
-          <span class="muted" style="font-size:.85rem;">{{ v.membro.cargo_rotulo }}</span>
+          {% if v.status == 'confirmada' and v.membros_lista %}
+          <strong>{{ v.membros_nomes }}</strong>
           {% elif v.status == 'pendente' %}
           <span class="muted">Aguardando confirmação da escola</span>
           {% else %}

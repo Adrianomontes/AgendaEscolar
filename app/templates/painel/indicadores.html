@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Indicadores{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Indicadores de resultados</h1>
+    <p class="muted" style="margin:4px 0 0;">
+      Período {{ data_inicio }} → {{ data_fim }} · gráficos locais (sem internet)
+    </p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('painel.visitas', data_inicio=data_inicio, data_fim=data_fim) }}">Pesquisa</a>
+</div>
+
+<div class="card" style="margin-bottom:14px;">
+  <form method="get" class="filtros-periodo" action="{{ url_for('painel.indicadores') }}">
+    <div class="form-row">
+      <div>
+        <label>Data início</label>
+        <input type="date" name="data_inicio" value="{{ data_inicio }}" required>
+      </div>
+      <div>
+        <label>Data fim</label>
+        <input type="date" name="data_fim" value="{{ data_fim }}" required>
+      </div>
+    </div>
+    <div class="confirm-actions" style="margin-top:12px;">
+      <button class="btn" type="submit">Atualizar indicadores</button>
+      <a class="btn secondary" href="{{ url_for('painel.visitas_exportar', data_inicio=data_inicio, data_fim=data_fim) }}">Excel do período</a>
+      <a class="btn secondary" href="{{ url_for('painel.indicadores') }}">Usar todo o período da base</a>
+    </div>
+  </form>
+  {% if total_geral and ind.total == 0 %}
+  <p class="flash warning" style="margin:12px 0 0;">
+    Nenhuma visita neste período. Há {{ total_geral }} visita(s) na base —
+    clique em “Usar todo o período da base” (planilha demo: 2019).
+  </p>
+  {% elif ind.total == 0 %}
+  <p class="flash warning" style="margin:12px 0 0;">Ainda não há visitas cadastradas para gerar indicadores.</p>
+  {% endif %}
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi"><span class="kpi-n">{{ ind.total }}</span><span class="kpi-l">Visitas no período</span></div>
+  <div class="kpi"><span class="kpi-n">{{ ind.taxa_aceite }}%</span><span class="kpi-l">Taxa de aceite</span></div>
+  <div class="kpi"><span class="kpi-n">{{ ind.taxa_comparecimento }}%</span><span class="kpi-l">Comparecimento</span></div>
+  <div class="kpi"><span class="kpi-n">{{ ind.taxa_confirmacao }}%</span><span class="kpi-l">Confirmação</span></div>
+</div>
+
+<div class="charts-grid">
+  <div class="card chart-card">
+    <h3>Classes mais procuradas</h3>
+    {% if graficos.series %}
+    <ul class="bar-list">
+      {% for b in graficos.series %}
+      <li>
+        <div class="bar-meta"><span>{{ b.label }}</span><strong>{{ b.valor }}</strong></div>
+        <div class="bar-track"><span class="bar-fill" style="width:{{ b.pct }}%"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Sem dados.</p>{% endif %}
+  </div>
+
+  <div class="card chart-card">
+    <h3>Nível de aceite (resultados)</h3>
+    {% if graficos.resultado %}
+    <ul class="bar-list">
+      {% for b in graficos.resultado %}
+      <li>
+        <div class="bar-meta"><span>{{ b.label }}</span><strong>{{ b.valor }}</strong></div>
+        <div class="bar-track"><span class="bar-fill tone2" style="width:{{ b.pct }}%"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Sem resultados preenchidos no período.</p>{% endif %}
+  </div>
+
+  <div class="card chart-card">
+    <h3>Motivos de aceite</h3>
+    {% if graficos.aceite %}
+    <ul class="bar-list">
+      {% for b in graficos.aceite %}
+      <li>
+        <div class="bar-meta"><span>{{ b.label }}</span><strong>{{ b.valor }}</strong></div>
+        <div class="bar-track"><span class="bar-fill tone3" style="width:{{ b.pct }}%"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Sem motivos de aceite registrados.</p>{% endif %}
+  </div>
+
+  <div class="card chart-card">
+    <h3>Motivos de recusa / desistência</h3>
+    {% if graficos.recusa %}
+    <ul class="bar-list">
+      {% for b in graficos.recusa %}
+      <li>
+        <div class="bar-meta"><span>{{ b.label }}</span><strong>{{ b.valor }}</strong></div>
+        <div class="bar-track"><span class="bar-fill tone4" style="width:{{ b.pct }}%"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Sem motivos de recusa no período.</p>{% endif %}
+  </div>
+
+  <div class="card chart-card">
+    <h3>Pontos a melhorar</h3>
+    {% if graficos.pontos %}
+    <ul class="bar-list">
+      {% for b in graficos.pontos %}
+      <li>
+        <div class="bar-meta"><span>{{ b.label }}</span><strong>{{ b.valor }}</strong></div>
+        <div class="bar-track"><span class="bar-fill tone5" style="width:{{ b.pct }}%"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Sem pontos de melhoria registrados.</p>{% endif %}
+  </div>
+
+  <div class="card chart-card">
+    <h3>Status das visitas</h3>
+    {% if graficos.status %}
+    <ul class="bar-list">
+      {% for b in graficos.status %}
+      <li>
+        <div class="bar-meta"><span>{{ b.label }}</span><strong>{{ b.valor }}</strong></div>
+        <div class="bar-track"><span class="bar-fill" style="width:{{ b.pct }}%"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Sem dados.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px;">
+  <h2 style="margin-top:0;">Desempenho por funcionário que atendeu</h2>
+  {% if ind.desempenho %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Funcionário</th>
+          <th>Visitas</th>
+          <th>Presença</th>
+          <th>Matrículas</th>
+          <th>Reservas</th>
+          <th>Desistências</th>
+          <th>Conversão</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in ind.desempenho %}
+        <tr>
+          <td><strong>{{ d.nome }}</strong></td>
+          <td>{{ d.visitas }}</td>
+          <td>{{ d.taxa_presenca }}%</td>
+          <td>{{ d.matriculas }}</td>
+          <td>{{ d.reservas }}</td>
+          <td>{{ d.desistencias }}</td>
+          <td><strong>{{ d.taxa_conversao }}%</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Sem atendimentos vinculados no período.</p>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:14px;">
+  <h2 style="margin-top:0;">Análise geral (SWOT)</h2>
+  <p class="muted" style="margin-top:0;">Gerada automaticamente a partir dos indicadores do período.</p>
+  <pre class="analise-swot">{{ ind.analise }}</pre>
+</div>
+{% endblock %}

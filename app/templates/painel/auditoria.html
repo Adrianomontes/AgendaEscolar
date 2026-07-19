@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Log de alterações{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Log de alterações</h1>
+    <p class="muted" style="margin:4px 0 0;">
+      Registro em banco separado (<code>agenda_escolar_log.db</code>) —
+      quem alterou, o quê, dia e horário.
+    </p>
+  </div>
+</div>
+
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Quando (UTC)</th>
+        <th>Usuário</th>
+        <th>Ação</th>
+        <th>Resumo</th>
+        <th>Protocolo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td>{{ l.criado_em.strftime('%d/%m/%Y %H:%M:%S') if l.criado_em else '—' }}</td>
+        <td>
+          <strong>{{ l.usuario_nome or '—' }}</strong>
+          <div class="muted" style="font-size:.8rem;">
+            {{ l.usuario_email }}{% if l.usuario_papel %} · {{ l.usuario_papel }}{% endif %}
+          </div>
+        </td>
+        <td><code>{{ l.acao }}</code></td>
+        <td>{{ l.resumo }}</td>
+        <td>{% if l.protocolo %}<code>{{ l.protocolo }}</code>{% else %}—{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">Nenhum registro ainda.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

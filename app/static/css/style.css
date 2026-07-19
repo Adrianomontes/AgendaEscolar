@@ -21,7 +21,7 @@ body {
   min-height: 100vh;
 }
 a { color: var(--primary); }
-.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
 .top {
   background: rgba(255,255,255,.9);
   border-bottom: 1px solid var(--border);
@@ -33,6 +33,10 @@ a { color: var(--primary); }
 .nav { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
 .nav a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: .92rem; }
 .nav a:hover { color: var(--primary); }
+@media (max-width: 640px) {
+  .top-inner { flex-direction: column; align-items: flex-start; padding: 10px 0; }
+  .nav { width: 100%; gap: 8px 12px; }
+}
 main.wrap { padding-top: 22px; padding-bottom: 40px; }
 .foot { padding: 24px 0 32px; }
 .hero {
@@ -98,3 +102,398 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--bor
   display: flex; align-items: center; gap: 8px; font-weight: 500; margin: 0;
 }
 .check-item input { width: auto; }
+
+/* Recepção — calendário mensal */
+.recepcao-layout {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .recepcao-layout { grid-template-columns: 1fr; }
+}
+.cal-card { padding-bottom: 12px; }
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cal-nav h2 { margin: 0; font-size: 1.15rem; }
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-head {
+  margin-bottom: 6px;
+}
+.cal-head span {
+  text-align: center;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  padding: 4px 0;
+}
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text);
+  border: 1px solid transparent;
+  background: #f7faf8;
+  transition: background .15s, border-color .15s;
+}
+.cal-day:hover { background: #e8f5ee; border-color: var(--border); }
+.cal-day.fora { opacity: .35; }
+.cal-day.hoje { border-color: var(--primary); font-weight: 800; }
+.cal-day.sel {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.cal-day.sel .dot { background: #fff; color: var(--primary); }
+.cal-day .num { font-size: .95rem; line-height: 1; }
+.cal-day .dot {
+  margin-top: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cal-day.tem:not(.sel) { background: #e7f5ee; }
+.recepcao-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recepcao-lista li {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.recepcao-lista li:last-child { border-bottom: none; }
+.recepcao-lista .hora {
+  flex: 0 0 52px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--primary);
+  padding-top: 2px;
+}
+.recepcao-lista .info { flex: 1; min-width: 0; }
+.recepcao-lista .info strong { margin-right: 8px; }
+
+/* Formulários responsivos */
+.form-card { max-width: 640px; margin: 0 auto; }
+.form-section {
+  margin: 22px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .form-row { grid-template-columns: 1fr; }
+}
+.topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Cards de visita (painel / mobile) */
+.visit-cards {
+  display: grid;
+  gap: 12px;
+}
+.visit-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fbfcfb;
+  overflow: hidden;
+}
+.visit-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+.visit-when { display: block; margin-top: 4px; }
+.visit-card-body { padding: 12px 14px; }
+.visit-card-body p { margin: 0 0 6px; }
+.confirm-box {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border);
+  background: #fff;
+}
+.confirm-label {
+  margin: 0 0 8px;
+  font-size: .85rem;
+  font-weight: 700;
+}
+.membro-checks {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f7faf8;
+}
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+.confirm-details summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+}
+.confirm-details summary::-webkit-details-marker { display: none; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-wrap table { min-width: 520px; }
+
+/* PWA install hint */
+.pwa-banner {
+  display: none;
+  position: sticky;
+  bottom: 12px;
+  margin: 16px auto 0;
+  max-width: 420px;
+  padding: 12px 14px;
+  background: #1b6b4a;
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.15);
+  z-index: 20;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pwa-banner.show { display: flex; }
+.pwa-banner button {
+  border: none;
+  background: #fff;
+  color: #1b6b4a;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.analise-swot {
+  width: 100%;
+  min-height: 320px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: .92rem;
+  line-height: 1.55;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f7faf8;
+  resize: vertical;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 800px) {
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+}
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+.kpi-n {
+  display: block;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+.kpi-l {
+  display: block;
+  margin-top: 4px;
+  font-size: .82rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 860px) {
+  .charts-grid { grid-template-columns: 1fr; }
+}
+.chart-card h3 { margin-top: 0; font-size: 1rem; }
+.filtros-periodo label { margin-top: 8px; }
+
+.bar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bar-meta {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-size: .86rem; margin-bottom: 4px;
+}
+.bar-meta span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 75%;
+}
+.bar-track {
+  height: 12px; border-radius: 999px; background: #e8efeb; overflow: hidden;
+}
+.bar-fill {
+  display: block; height: 100%; border-radius: 999px; background: var(--primary);
+  min-width: 4px;
+}
+.bar-fill.tone2 { background: #148f5c; }
+.bar-fill.tone3 { background: #1d4f91; }
+.bar-fill.tone4 { background: #b42318; }
+.bar-fill.tone5 { background: #856404; }
+pre.analise-swot {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+/* Outlook setup wizard */
+.outlook-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+  align-items: start;
+  margin-top: 14px;
+}
+@media (max-width: 900px) {
+  .outlook-layout { grid-template-columns: 1fr; }
+}
+.outlook-status { margin-bottom: 0; }
+.step-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.step-menu a {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  text-decoration: none;
+  color: inherit;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #f7faf8;
+}
+.step-menu li.ativo a {
+  border-color: var(--primary);
+  background: #e7f5ee;
+}
+.step-menu li.feito a { opacity: .95; }
+.step-num {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+  font-size: .85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-txt { flex: 1; min-width: 0; }
+.step-txt strong { display: block; font-size: .9rem; }
+.step-txt small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; line-height: 1.35; }
+.step-ok { color: #0a8f6a; font-weight: 800; }
+.outlook-hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 18px 0;
+}
+
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.filters-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.gmail-reservas-layout {
+  display: grid;
+  gap: 12px;
+}
+.gmail-dia-titulo {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+.gmail-dia-pessoa {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.gmail-dia-pessoa:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.gmail-dia-pessoa-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.membro-ausente {
+  color: #c62828 !important;
+  font-weight: 800;
+}
+.alerta-assumir {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: #ffebee;
+  color: #b71c1c;
+  border: 1px solid #ef9a9a;
+  border-radius: 8px;
+  font-size: .85rem;
+  font-weight: 700;
+}
+.alerta-assumir.suave {
+  background: #fff3e0;
+  color: #e65100;
+  border-color: #ffcc80;
+  font-weight: 600;
+}
+

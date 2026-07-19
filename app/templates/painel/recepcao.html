@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Recepção — calendário{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Recepção</h1>
+    <p class="muted" style="margin:4px 0 0;">
+      Calendário · atendimento presencial ou por telefone — cadastre a visita e deixe pendente
+      para a equipe confirmar.
+    </p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    {% if current_user.tem_acesso('visita_editar') %}
+    <a class="btn" href="{{ url_for('painel.visita_nova') }}">+ Nova visita</a>
+    {% endif %}
+    {% if current_user.tem_acesso('visitas') %}
+    <a class="btn secondary" href="{{ url_for('painel.visitas', status='pendente') }}">Pendentes</a>
+    {% endif %}
+    <a class="btn secondary" href="{{ url_for('painel.recepcao', ano=hoje.year, mes=hoje.month, data=hoje.isoformat()) }}">Hoje</a>
+  </div>
+</div>
+
+<div class="recepcao-layout">
+  <div class="card cal-card">
+    <div class="cal-nav">
+      <a class="btn small secondary" href="{{ url_for('painel.recepcao', ano=ant_ano, mes=ant_mes) }}">‹</a>
+      <h2>{{ mes_nome }} {{ ano }}</h2>
+      <a class="btn small secondary" href="{{ url_for('painel.recepcao', ano=prox_ano, mes=prox_mes) }}">›</a>
+    </div>
+    <div class="cal-grid cal-head">
+      <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
+    </div>
+    {% for semana in semanas %}
+    <div class="cal-grid">
+      {% for d in semana %}
+      <a
+        class="cal-day{% if not d.no_mes %} fora{% endif %}{% if d.hoje %} hoje{% endif %}{% if d.selecionado %} sel{% endif %}{% if d.qtd %} tem{% endif %}"
+        href="{{ url_for('painel.recepcao', ano=ano, mes=mes, data=d.date.isoformat()) }}"
+      >
+        <span class="num">{{ d.date.day }}</span>
+        {% if d.qtd %}
+        <span class="dot" title="{{ d.qtd }} visita{{ 's' if d.qtd != 1 else '' }}">{{ d.qtd }}</span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">
+      Visitas em {{ data_sel.strftime('%d/%m/%Y') }}
+    </h2>
+    {% if visitas_dia %}
+    <ul class="recepcao-lista">
+      {% for v in visitas_dia %}
+      <li>
+        <div class="hora">{{ v.hora.strftime('%H:%M') }}</div>
+        <div class="info">
+          <strong>{{ v.responsavel.nome if v.responsavel else '—' }}</strong>
+          <span class="badge {{ v.status }}">{{ v.status_rotulo }}</span>
+          <p class="muted" style="margin:4px 0 0;font-size:.88rem;">
+            {{ v.serie_rotulo if v.serie_rotulo != '—' else v.faixa_rotulo }}
+            {% if v.nome_aluno %} · {{ v.nome_aluno }}{% endif %}
+            {% if v.membros_lista %} · recebe:
+              {% for m in v.membros_exibicao %}
+                <strong class="{% if m.ausente %}membro-ausente{% endif %}">{{ m.nome }}</strong>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            {% endif %}
+          </p>
+          {% if v.gmail_precisa_assumir %}
+          <p class="alerta-assumir">Alguém precisa assumir esta visita</p>
+          {% elif v.tem_alerta_gmail %}
+          <p class="alerta-assumir suave">Ausência no Gmail</p>
+          {% endif %}
+          {% set tel = v.telefone_contato or (v.responsavel.telefone if v.responsavel else '') %}
+          {% if tel or (v.responsavel and v.responsavel.email) %}
+          <p class="muted" style="margin:2px 0 0;font-size:.85rem;">
+            {{ tel }}{% if tel and v.responsavel and v.responsavel.email %} · {% endif %}{{ v.responsavel.email if v.responsavel else '' }}
+          </p>
+          {% endif %}
+          <p class="muted" style="margin:2px 0 0;font-size:.8rem;"><code>{{ v.protocolo }}</code></p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Nenhuma visita pendente ou confirmada neste dia.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

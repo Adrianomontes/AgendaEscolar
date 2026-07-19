@@ -30,6 +30,16 @@
 </section>
 
 {% if instituicao %}
-<p class="muted center">Demonstração ativa: <strong>{{ instituicao.nome }}</strong></p>
+<div class="card" style="max-width:520px;margin:28px auto 0;">
+  <h3 style="margin-top:0;">Acesso demo (escola)</h3>
+  <p class="muted" style="font-size:.9rem;margin-top:0;">Use na tela Entrar para testar o painel:</p>
+  <p style="font-size:.9rem;line-height:1.7;margin:0;">
+    Direção — <code>admin@escola.local</code> / <code>admin123</code><br>
+    Pedagógico — <code>pedagogico@escola.local</code> / <code>pedago123</code><br>
+    Coordenação — <code>coordenacao@escola.local</code> / <code>coord123</code><br>
+    Recepção — <code>recepcao@escola.local</code> / <code>recep123</code>
+  </p>
+  <p class="muted" style="margin-bottom:0;margin-top:12px;">Instituição: <strong>{{ instituicao.nome }}</strong></p>
+</div>
 {% endif %}
 {% endblock %}

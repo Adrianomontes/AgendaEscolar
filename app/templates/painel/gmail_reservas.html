@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Reservas Gmail{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Reservas na agenda Gmail</h1>
+    <p class="muted" style="margin:4px 0 0;">
+      Dias e horários já ocupados na conta conectada
+      {% if agenda.conta %}(<strong>{{ agenda.conta }}</strong>){% endif %}
+      e na equipe sincronizada.
+    </p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn secondary" href="{{ url_for('painel.gmail') }}">Configurar Gmail</a>
+    <a class="btn secondary" href="{{ url_for('painel.equipe') }}">Equipe</a>
+  </div>
+</div>
+
+<form class="card filters-bar" method="get" action="{{ url_for('painel.gmail_reservas') }}">
+  <label>
+    De
+    <input type="date" name="de" value="{{ data_ini.isoformat() }}">
+  </label>
+  <label>
+    Até
+    <input type="date" name="ate" value="{{ data_fim.isoformat() }}">
+  </label>
+  <button class="btn" type="submit">Atualizar agora</button>
+  <p class="muted" style="margin:0;font-size:.85rem;align-self:center;">
+    Atualiza automaticamente a cada {{ refresh_segundos|default(30) }}s
+    {% if agenda.atualizado_em %}
+    · última leitura: {{ agenda.atualizado_em.strftime('%H:%M:%S') }}
+    {% endif %}
+  </p>
+</form>
+
+<div class="flash info" style="font-size:.88rem;">
+  Esta tela lê o Gmail ao vivo (não há atraso fixo além do intervalo acima).
+  Remover um compromisso no Gmail some daqui na próxima atualização.
+  Remover no Gmail o evento de uma visita confirmada
+  <strong>não cancela</strong> a visita (o responsável já foi avisado).
+  Quem se ausentou aparece em <span class="membro-ausente">vermelho</span>;
+  se for o único da equipe, surge alerta para alguém assumir.
+</div>
+
+{% if agenda.avisos_sync %}
+  {% for a in agenda.avisos_sync %}
+  <div class="flash warning" style="font-size:.88rem;">{{ a }}</div>
+  {% endfor %}
+{% endif %}
+
+{% if not agenda.ok %}
+<div class="flash danger">{{ agenda.mensagem }}</div>
+{% else %}
+
+{% if agenda.aviso_equipe %}
+<div class="flash info" style="font-size:.9rem;">{{ agenda.aviso_equipe }}</div>
+{% endif %}
+
+<div class="kpi-grid" style="margin-bottom:16px;">
+  {% for p in agenda.pessoas %}
+  <div class="kpi">
+    <span class="kpi-n" style="font-size:1.05rem;">{{ p.qtd_dias }} dia{{ 's' if p.qtd_dias != 1 else '' }}</span>
+    <span class="kpi-l">{{ p.nome }} · {{ p.qtd_itens }} item{{ 's' if p.qtd_itens != 1 else '' }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+{% if not agenda.dias %}
+<div class="card">
+  <p class="muted" style="margin:0;">Nenhum compromisso encontrado neste período no Gmail.</p>
+</div>
+{% else %}
+
+<div class="gmail-reservas-layout">
+  {% for bloco in agenda.dias %}
+  <article class="card gmail-dia-card">
+    <h2 class="gmail-dia-titulo">{{ bloco.dia.strftime('%A, %d/%m/%Y')|capitalize }}</h2>
+    {% for pessoa in bloco.pessoas %}
+    <div class="gmail-dia-pessoa">
+      <div class="gmail-dia-pessoa-head">
+        <strong>{{ pessoa.pessoa }}</strong>
+        {% if pessoa.email %}<span class="muted">{{ pessoa.email }}</span>{% endif %}
+      </div>
+      <ul class="recepcao-lista">
+        {% for item in pessoa.itens %}
+        <li>
+          <div class="hora">
+            {% if item.dia_inteiro %}
+            Dia inteiro
+            {% else %}
+            {{ item.inicio.strftime('%H:%M') }}
+            {% if item.fim %}–{{ item.fim.strftime('%H:%M') }}{% endif %}
+            {% endif %}
+          </div>
+          <div class="info">
+            <strong>{{ item.titulo }}</strong>
+            {% if item.html_link %}
+            <p style="margin:4px 0 0;">
+              <a href="{{ item.html_link }}" target="_blank" rel="noopener">Abrir no Gmail ↗</a>
+            </p>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </article>
+  {% endfor %}
+</div>
+
+{% endif %}
+
+<details class="card" style="margin-top:16px;">
+  <summary style="cursor:pointer;font-weight:700;">Por pessoa (equipe)</summary>
+  <div style="margin-top:12px;display:grid;gap:14px;">
+    {% for p in agenda.pessoas %}
+    <div>
+      <h3 style="margin:0 0 6px;font-size:1rem;">{{ p.nome }}</h3>
+      {% if not p.ok and p.mensagem %}
+      <p class="flash warning" style="font-size:.88rem;">{{ p.mensagem }}</p>
+      {% elif not p.por_dia %}
+      <p class="muted" style="margin:0;font-size:.9rem;">Sem reservas neste período.</p>
+      {% else %}
+      <ul class="lista-simples">
+        {% for d in p.por_dia %}
+        <li>
+          <strong>{{ d.dia.strftime('%d/%m/%Y') }}</strong>
+          —
+          {% for item in d.itens %}
+            {% if item.dia_inteiro %}dia inteiro{% else %}{{ item.inicio.strftime('%H:%M') }}{% endif %}
+            {{ item.titulo }}{% if not loop.last %}; {% endif %}
+          {% endfor %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</details>
+
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+(function () {
+  var seg = {{ refresh_segundos|default(30)|int }};
+  if (seg < 10) seg = 30;
+  setTimeout(function () {
+    var u = new URL(window.location.href);
+    u.searchParams.set('_ts', String(Date.now()));
+    window.location.replace(u.toString());
+  }, seg * 1000);
+})();
+</script>
+{% endblock %}

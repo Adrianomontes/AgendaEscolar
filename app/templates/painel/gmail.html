@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Configurar Gmail Calendar{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Agenda Gmail</h1>
+    <p class="muted" style="margin:4px 0 0;">
+      Integração com Google Calendar — o que for confirmado aqui aparece na agenda do Gmail.
+    </p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn" href="{{ url_for('painel.gmail_reservas') }}">Ver reservas na agenda</a>
+    <a class="btn secondary" href="{{ url_for('painel.equipe') }}">Equipe</a>
+  </div>
+</div>
+
+<div class="flash info" style="font-size:.9rem;">
+  <strong>Teste com o seu Gmail:</strong> use a mesma conta no Google Cloud (usuário de teste)
+  e no botão “Conectar Gmail”. Microsoft 365 não é necessário para esta integração.
+</div>
+
+<div class="outlook-status card">
+  <div class="kpi-grid" style="margin:0;">
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.1rem;">{% if st.checks.ativo %}Ativa{% else %}Inativa{% endif %}</span>
+      <span class="kpi-l">Integração</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.1rem;">{% if st.conectado %}Sim{% else %}Não{% endif %}</span>
+      <span class="kpi-l">Gmail conectado</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.05rem;">{% if cfg.conta_teste %}{{ cfg.conta_teste }}{% else %}—{% endif %}</span>
+      <span class="kpi-l">Conta autorizada</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-n" style="font-size:1.1rem;">{{ st.membros_agenda|length }}</span>
+      <span class="kpi-l">Equipe com e-mail</span>
+    </div>
+  </div>
+  {% if cfg.ultimo_teste_msg %}
+  <p class="muted" style="margin:12px 0 0;font-size:.88rem;">
+    Último status{% if cfg.ultimo_teste_em %} ({{ cfg.ultimo_teste_em.strftime('%d/%m/%Y %H:%M') }}){% endif %}:
+    {{ cfg.ultimo_teste_msg }}
+  </p>
+  {% endif %}
+</div>
+
+<div class="outlook-layout">
+  <nav class="card outlook-steps" aria-label="Passos Gmail">
+    <h2 style="margin-top:0;font-size:1.05rem;">Passos</h2>
+    <ol class="step-menu">
+      {% for p in passos %}
+      <li class="{% if p.id == passo_ativo %}ativo{% endif %} {% if p.id in st.passos_ok %}feito{% endif %}">
+        <a href="{{ url_for('painel.gmail', passo=p.id) }}">
+          <span class="step-num">{{ p.id }}</span>
+          <span class="step-txt">
+            <strong>{{ p.titulo }}</strong>
+            <small>{{ p.resumo }}</small>
+          </span>
+          {% if p.id in st.passos_ok %}<span class="step-ok">✓</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </nav>
+
+  <div class="card outlook-detail">
+    {% set passo = passos|selectattr('id', 'equalto', passo_ativo)|first %}
+    {% if passo %}
+    <h2 style="margin-top:0;">Passo {{ passo.id }} — {{ passo.titulo }}</h2>
+    <p class="muted">{{ passo.resumo }}</p>
+    <ul class="lista-simples">
+      {% for d in passo.detalhes %}
+      <li>{{ d }}</li>
+      {% endfor %}
+    </ul>
+    {% if passo.links %}
+    <p style="margin-top:12px;">
+      {% for rotulo, href in passo.links %}
+      <a class="btn small secondary" href="{{ href }}" target="_blank" rel="noopener">{{ rotulo }} ↗</a>
+      {% endfor %}
+    </p>
+    {% endif %}
+    <form method="post" action="{{ url_for('painel.gmail_passo', passo_id=passo.id) }}" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+      {{ csrf()|safe }}
+      <button class="btn small success" type="submit" name="ok" value="1">Marcar passo como feito</button>
+      <button class="btn small secondary" type="submit" name="ok" value="0">Desmarcar</button>
+    </form>
+    {% endif %}
+
+    {% if passo_ativo == '4' %}
+    <hr class="outlook-hr">
+    <h3>Credenciais OAuth (Google)</h3>
+    <form method="post" action="{{ url_for('painel.gmail_salvar') }}">
+      {{ csrf()|safe }}
+      <label>Client ID</label>
+      <input type="text" name="client_id" value="{{ cfg.client_id or '' }}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off">
+
+      <label>URI de redirecionamento (copie no Google Cloud)</label>
+      <input type="url" name="redirect_uri" value="{{ st.redirect_uri }}" readonly>
+
+      <label>Client Secret</label>
+      <p class="flash {% if st.secret_env %}success{% else %}warning{% endif %}" style="font-size:.88rem;">
+        {% if st.secret_env %}
+        <code>GOOGLE_CLIENT_SECRET</code> já está no arquivo <code>.env</code>.
+        {% else %}
+        Ainda falta. Em <code>AgendaEscolar/.env</code> adicione:<br>
+        <code>GOOGLE_CLIENT_SECRET=seu-segredo</code><br>
+        Reinicie o servidor depois.
+        {% endif %}
+      </p>
+
+      <label class="check-item" style="margin-top:12px;">
+        <input type="checkbox" name="ativo" value="1" {% if cfg.ativo %}checked{% endif %}>
+        Ativar integração Gmail
+      </label>
+      <label class="check-item">
+        <input type="checkbox" name="sincronizar_ao_confirmar" value="1" {% if cfg.sincronizar_ao_confirmar %}checked{% endif %}>
+        Criar evento no Calendar ao confirmar visita
+      </label>
+
+      <button class="btn" type="submit" style="margin-top:14px;">Salvar</button>
+    </form>
+    {% endif %}
+
+    {% if passo_ativo == '5' %}
+    <hr class="outlook-hr">
+    <h3>Conectar seu Gmail</h3>
+    {% if auth_url %}
+    <a class="btn" href="{{ url_for('painel.gmail_conectar') }}">Conectar Gmail / autorizar agenda</a>
+    {% else %}
+    <p class="flash warning">Conclua o passo 4 (Client ID + secret no .env) antes de conectar.</p>
+    {% endif %}
+    {% if cfg.conta_teste %}
+    <p class="muted" style="margin-top:12px;">Conta já autorizada: <strong>{{ cfg.conta_teste }}</strong></p>
+    {% endif %}
+    {% endif %}
+
+    {% if passo_ativo == '6' %}
+    <hr class="outlook-hr">
+    <h3>Testar e usar</h3>
+    <form method="post" action="{{ url_for('painel.gmail_testar') }}" style="margin-bottom:12px;">
+      {{ csrf()|safe }}
+      <button class="btn" type="submit">Testar acesso à Calendar API</button>
+    </form>
+    <p class="muted" style="font-size:.9rem;">
+      Com a integração ativa, ao <strong>confirmar</strong> uma visita o evento vai para o Calendar
+      da conta conectada e convida os e-mails da equipe (campo “E-mail da agenda” na Equipe).
+    </p>
+    <h3>E-mails da equipe (convidados)</h3>
+    {% if st.membros_agenda or st.membros_sem_email %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>E-mail Gmail / agenda</th><th></th></tr></thead>
+        <tbody>
+          {% for m in st.membros_agenda + st.membros_sem_email %}
+          <tr>
+            <td><strong>{{ m.nome }}</strong></td>
+            <td colspan="2">
+              <form method="post" action="{{ url_for('painel.equipe_outlook', membro_id=m.id) }}" class="form-inline-confirm">
+                {{ csrf()|safe }}
+                <input type="email" name="email_outlook" value="{{ m.email_outlook or '' }}" placeholder="nome@gmail.com" style="min-width:200px;flex:1;">
+                <button class="btn small" type="submit">Salvar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

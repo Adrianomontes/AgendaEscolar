@@ -1,12 +1,86 @@
 {% extends "base.html" %}
 {% block title %}Agendar visita{% endblock %}
 {% block content %}
-<div class="card" style="max-width:560px;margin:0 auto;">
+<div class="card form-card">
   <h1>Solicitar visita</h1>
-  <p class="muted">{{ instituicao.nome }} — escolha data, horário e o segmento do estudante.</p>
+  <p class="muted">{{ instituicao.nome }} — preencha os dados da família e da criança, depois escolha data e horário.</p>
   <form method="post">
     {{ csrf()|safe }}
-    <label>Data *</label>
+
+    <h3 class="form-section">Dados da criança</h3>
+    <label>Nome da criança *</label>
+    <input type="text" name="nome_aluno" required maxlength="180" autocomplete="name">
+
+    <div class="form-row">
+      <div>
+        <label>Data de nascimento</label>
+        <input type="date" name="data_nascimento" id="campoNasc">
+      </div>
+      <div>
+        <label>Idade</label>
+        <input type="text" name="idade_aluno" id="campoIdade" maxlength="40" placeholder="Calculada ou informe">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>Série pretendida *</label>
+        <select name="serie_pretendida" required>
+          <option value="">Selecione…</option>
+          {% for v, r in series %}
+          <option value="{{ v }}">{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Período pretendido *</label>
+        <select name="periodo_pretendido" required>
+          {% for v, r in periodos %}
+          <option value="{{ v }}" {% if v == 'ambos' %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>Ano pretendido *</label>
+        <select name="ano_pretendido" required>
+          {% for a in anos %}
+          <option value="{{ a }}">{{ a }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Unidade *</label>
+        <select name="unidade" required>
+          {% for v, r in unidades %}
+          <option value="{{ v }}">{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <h3 class="form-section">Responsáveis</h3>
+    <label>Nome da mãe</label>
+    <input type="text" name="nome_mae" maxlength="180">
+
+    <label>Nome do pai</label>
+    <input type="text" name="nome_pai" maxlength="180">
+
+    <label>Telefone *</label>
+    <input type="tel" name="telefone_contato" required maxlength="40" value="{{ telefone_padrao }}" placeholder="WhatsApp com DDD">
+
+    <label>Origem do contato</label>
+    <select name="origem_contato">
+      <option value="">Selecione…</option>
+      {% for v, r in origens %}
+      <option value="{{ v }}">{{ r }}</option>
+      {% endfor %}
+    </select>
+
+    <h3 class="form-section">Agendamento</h3>
+    <label>Data da visita *</label>
     <input type="date" name="data" id="campoData" required min="{{ hoje }}">
 
     <label>Horário *</label>
@@ -14,29 +88,29 @@
       <option value="">Selecione a data primeiro…</option>
     </select>
 
-    <label>Segmento / faixa *</label>
-    <select name="faixa" required>
-      {% for v, r in faixas %}
-      <option value="{{ v }}">{{ r }}</option>
-      {% endfor %}
-    </select>
-
-    <label>Nome do estudante (opcional)</label>
-    <input type="text" name="nome_aluno" maxlength="180">
-
-    <label>Idade ou série (opcional)</label>
-    <input type="text" name="idade_aluno" maxlength="40" placeholder="Ex.: 5 anos / 2º ano">
-
     <label>Observação</label>
     <textarea name="observacao" rows="3" maxlength="2000" placeholder="Dúvidas ou preferências"></textarea>
 
-    <button class="btn" type="submit" style="margin-top:12px;">Enviar solicitação</button>
+    <button class="btn" type="submit" style="margin-top:14px;width:100%;">Enviar solicitação</button>
   </form>
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
 (function () {
+  var nasc = document.getElementById('campoNasc');
+  var idade = document.getElementById('campoIdade');
+  if (nasc && idade) {
+    nasc.addEventListener('change', function () {
+      if (!nasc.value) return;
+      var d = new Date(nasc.value + 'T00:00:00');
+      var hoje = new Date();
+      var anos = hoje.getFullYear() - d.getFullYear();
+      var m = hoje.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && hoje.getDate() < d.getDate())) anos--;
+      if (anos >= 0 && anos < 25) idade.value = anos + ' anos';
+    });
+  }
   var data = document.getElementById('campoData');
   var hora = document.getElementById('campoHora');
   if (!data || !hora) return;

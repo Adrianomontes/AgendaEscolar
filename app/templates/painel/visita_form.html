@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}{% if modo == 'nova' %}Nova visita{% else %}Editar {{ visita.protocolo }}{% endif %}{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>{% if modo == 'nova' %}Nova visita{% else %}Editar visita {{ visita.protocolo }}{% endif %}</h1>
+  {% if current_user.tem_acesso('recepcao') and not current_user.tem_acesso('painel') %}
+  <a class="btn secondary" href="{{ url_for('painel.recepcao') }}">← Recepção</a>
+  {% else %}
+  <a class="btn secondary" href="{{ url_for('painel.visitas') }}">← Voltar</a>
+  {% endif %}
+</div>
+
+{% if modo == 'nova' %}
+<div class="flash info" style="font-size:.9rem;">
+  Atendimento na escola (telefone ou presencial): preencha os mesmos dados da solicitação do responsável.
+  A visita nasce <strong>pendente</strong> — a equipe confirma depois quem recebe a família.
+</div>
+{% endif %}
+
+<div class="card form-card">
+  <form method="post" id="formVisitaPainel">
+    {{ csrf()|safe }}
+
+    <h3 class="form-section" style="margin-top:0;">Responsável (contato)</h3>
+    <label>Nome *</label>
+    <input type="text" name="nome_responsavel" required maxlength="180"
+           value="{{ visita.responsavel.nome if visita and visita.responsavel else '' }}">
+
+    <label>E-mail *{% if modo == 'editar' %} <span class="muted">(não alterável)</span>{% endif %}</label>
+    <input type="email" name="email" required
+           value="{{ visita.responsavel.email if visita and visita.responsavel else '' }}"
+           {% if modo == 'editar' %}readonly{% endif %}>
+
+    <label>Telefone</label>
+    <input type="tel" name="telefone"
+           value="{{ visita.telefone_contato or (visita.responsavel.telefone if visita and visita.responsavel else '') }}">
+
+    <h3 class="form-section">Dados da solicitação</h3>
+    <label>Nome da criança *</label>
+    <input type="text" name="nome_aluno" required maxlength="180" value="{{ visita.nome_aluno or '' if visita else '' }}">
+
+    <div class="form-row">
+      <div>
+        <label>Nome da mãe</label>
+        <input type="text" name="nome_mae" maxlength="180" value="{{ visita.nome_mae or '' if visita else '' }}">
+      </div>
+      <div>
+        <label>Nome do pai</label>
+        <input type="text" name="nome_pai" maxlength="180" value="{{ visita.nome_pai or '' if visita else '' }}">
+      </div>
+    </div>
+
+    <input type="hidden" name="telefone_contato" value="">
+
+    <div class="form-row">
+      <div>
+        <label>Data de nascimento</label>
+        <input type="date" name="data_nascimento" value="{{ visita.data_nascimento.isoformat() if visita and visita.data_nascimento else '' }}">
+      </div>
+      <div>
+        <label>Idade</label>
+        <input type="text" name="idade_aluno" maxlength="40" value="{{ visita.idade_aluno or '' if visita else '' }}">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>Série pretendida</label>
+        <select name="serie_pretendida">
+          <option value="">—</option>
+          {% for v, r in series %}
+          <option value="{{ v }}" {% if visita and visita.serie_pretendida == v %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Período</label>
+        <select name="periodo_pretendido">
+          <option value="">—</option>
+          {% for v, r in periodos %}
+          <option value="{{ v }}" {% if visita and visita.periodo_pretendido == v %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label>Ano pretendido</label>
+        <select name="ano_pretendido">
+          <option value="">—</option>
+          {% for a in anos %}
+          <option value="{{ a }}" {% if visita and visita.ano_pretendido == a %}selected{% endif %}>{{ a }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Unidade</label>
+        <select name="unidade">
+          <option value="">—</option>
+          {% for v, r in unidades %}
+          <option value="{{ v }}" {% if visita and visita.unidade == v %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <label>Origem do contato</label>
+    <select name="origem_contato">
+      <option value="">—</option>
+      {% for v, r in origens %}
+      <option value="{{ v }}" {% if visita and visita.origem_contato == v %}selected{% endif %}>{{ r }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Segmento (filtro interno)</label>
+    <select name="faixa">
+      {% for v, r in faixas %}
+      <option value="{{ v }}" {% if visita and visita.faixa == v %}selected{% endif %}>{{ r }}</option>
+      {% endfor %}
+    </select>
+
+    <h3 class="form-section">Agendamento</h3>
+    <label>Data *</label>
+    <input type="date" name="data" id="campoData" required
+           value="{{ visita.data.isoformat() if visita else hoje }}" {% if modo == 'nova' %}min="{{ hoje }}"{% endif %}>
+
+    <label>Horário *</label>
+    <select name="hora" id="campoHora" required>
+      {% if visita %}
+      <option value="{{ visita.hora.strftime('%H:%M') }}" selected>{{ visita.hora.strftime('%H:%M') }}</option>
+      {% else %}
+      <option value="">Selecione a data…</option>
+      {% endif %}
+    </select>
+
+    <label>Observação</label>
+    <textarea name="observacao" rows="3" maxlength="2000">{{ visita.observacao or '' if visita else '' }}</textarea>
+
+    {% if modo == 'nova' %}
+    <input type="hidden" name="status" value="pendente">
+    <p class="flash info" style="font-size:.88rem;">
+      A visita será criada como <strong>pendente</strong>. Marque abaixo quem deve ser contatado /
+      quem pode receber; a confirmação formal (e o Gmail) acontece depois, quando a equipe assumir.
+    </p>
+    {% else %}
+    <label>Status *</label>
+    <select name="status" id="campoStatus" required>
+      {% for v, r in status_opcoes %}
+      <option value="{{ v }}" {% if visita and visita.status == v %}selected{% endif %}>{{ r }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+
+    <label>Quem recebe / contatar (pode marcar mais de um)</label>
+    <div class="membro-checks">
+      {% for m in membros %}
+      <label class="check-item">
+        <input type="checkbox" name="membro_equipe_ids" value="{{ m.id }}"
+               {% if m.id in membros_sel %}checked{% endif %}>
+        {{ m.rotulo_dropdown }}
+      </label>
+      {% else %}
+      <p class="muted">Nenhum membro disponível.</p>
+      {% endfor %}
+    </div>
+
+    {% if modo == 'editar' %}
+    <p class="muted" style="margin-top:14px;">
+      Após realizar a visita, registre o resultado em
+      <a href="{{ url_for('painel.visita_resultado', visita_id=visita.id) }}">Registrar resultado</a>
+      (pela pesquisa de visitas).
+    </p>
+    {% endif %}
+
+    <button class="btn" type="submit" style="margin-top:14px;width:100%;">{% if modo == 'nova' %}Criar visita{% else %}Salvar alterações{% endif %}</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var data = document.getElementById('campoData');
+  var hora = document.getElementById('campoHora');
+  var form = document.getElementById('formVisitaPainel');
+  var exceto = {{ (visita.id if visita else 'null')|tojson }};
+  var horaAtual = {{ (visita.hora.strftime('%H:%M') if visita else '')|tojson }};
+  if (form) {
+    form.addEventListener('submit', function () {
+      var tel = form.querySelector('[name="telefone"]');
+      var hid = form.querySelector('[name="telefone_contato"]');
+      if (tel && hid) hid.value = tel.value;
+    });
+  }
+  if (!data || !hora) return;
+  function carregar() {
+    if (!data.value) return;
+    var url = '/painel/horarios.json?data=' + encodeURIComponent(data.value);
+    if (exceto) url += '&exceto=' + exceto;
+    fetch(url, { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        hora.innerHTML = '';
+        if (!j.ok || !j.horarios.length) {
+          if (horaAtual) {
+            var o0 = document.createElement('option');
+            o0.value = horaAtual;
+            o0.textContent = horaAtual + ' (atual)';
+            hora.appendChild(o0);
+          } else {
+            hora.innerHTML = '<option value="">Sem horários</option>';
+          }
+          return;
+        }
+        hora.innerHTML = '<option value="">Selecione…</option>';
+        var temAtual = false;
+        j.horarios.forEach(function (h) {
+          var o = document.createElement('option');
+          o.value = h.hora;
+          o.textContent = h.hora + ' (' + h.vagas + ' vaga' + (h.vagas > 1 ? 's' : '') + ')';
+          if (h.hora === horaAtual) { o.selected = true; temAtual = true; }
+          hora.appendChild(o);
+        });
+        if (horaAtual && !temAtual) {
+          var o2 = document.createElement('option');
+          o2.value = horaAtual;
+          o2.textContent = horaAtual + ' (atual)';
+          o2.selected = true;
+          hora.appendChild(o2);
+        }
+      });
+  }
+  data.addEventListener('change', carregar);
+  if (data.value) carregar();
+})();
+</script>
+{% endblock %}
